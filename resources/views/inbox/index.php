@@ -41,8 +41,8 @@ $config = e(json_encode([
 ?>
 
 <div id="inbox-app" data-config="<?= $config ?>" class="min-h-[70vh]">
-    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+    <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="min-w-0">
             <h2 class="page-heading">
                 <?= $mode === 'search' ? 'Pencarian Email' : 'Unified Inbox' ?>
             </h2>
@@ -52,7 +52,7 @@ $config = e(json_encode([
                     : 'Semua akun Gmail dalam satu kotak masuk.' ?>
             </p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
             <button type="button" class="btn-secondary" data-sync>
                 <?= icon('sync', 'h-4 w-4') ?> Sinkronkan
             </button>

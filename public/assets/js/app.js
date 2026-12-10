@@ -126,6 +126,35 @@
         button.addEventListener('click', function () { doLogout(true); });
     });
 
+    // Navbar clock
+    (function startNavbarClock() {
+        const dateEl = document.getElementById('navbar-clock-date');
+        const timeEl = document.getElementById('navbar-clock-time');
+        if (!dateEl && !timeEl) {
+            return;
+        }
+
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        function pad(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function tick() {
+            const now = new Date();
+            if (dateEl) {
+                dateEl.textContent = days[now.getDay()] + ', ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+            }
+            if (timeEl) {
+                timeEl.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+            }
+        }
+
+        tick();
+        window.setInterval(tick, 1000);
+    })();
+
     // Flash messages from the server
     const flashData = document.getElementById('flash-data');
     if (flashData) {

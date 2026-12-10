@@ -13,12 +13,12 @@ $statusMeta = [
 $formatDate = static fn (?string $value): string => $value && strtotime($value) ? date('d M Y, H:i', strtotime($value)) : '—';
 ?>
 
-<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
+<div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div class="min-w-0">
         <h2 class="page-heading">Akun Google</h2>
         <p class="mt-1 text-sm text-[#5f6368]">Kelola <?= count($accounts) ?> akun Gmail yang terhubung.</p>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
         <button type="button" class="btn-secondary" data-categories-open>
             <?= icon('archive', 'h-4 w-4') ?> Kategori
         </button>

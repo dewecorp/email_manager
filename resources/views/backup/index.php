@@ -11,39 +11,39 @@ $csrfToken = $csrfToken ?? csrf_token();
 <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
     <div class="stat-card stat-emerald card-pad">
         <div class="relative z-10 flex items-center gap-3">
-            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1a73e8] to-[#1557b0] text-white shadow-md shadow-blue-500/25">
+            <span class="stat-icon h-10 w-10">
                 <?= icon('shield', 'h-5 w-5') ?>
             </span>
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368]">Enkripsi</p>
-                <p class="text-sm font-semibold text-[#202124] dark:text-white">AES-256-GCM</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/80">Enkripsi</p>
+                <p class="text-sm font-semibold text-white">AES-256-GCM</p>
             </div>
         </div>
-        <p class="relative z-10 mt-3 text-xs text-[#5f6368]">Isi backup dienkripsi penuh. Tanpa password, data tidak dapat dibuka.</p>
+        <p class="relative z-10 mt-3 text-xs text-white/85">Isi backup dienkripsi penuh. Tanpa password, data tidak dapat dibuka.</p>
     </div>
     <div class="stat-card stat-amber card-pad">
         <div class="relative z-10 flex items-center gap-3">
-            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4285f4] to-[#1a73e8] text-white shadow-md shadow-blue-500/25">
+            <span class="stat-icon h-10 w-10">
                 <?= icon('clock', 'h-5 w-5') ?>
             </span>
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368]">Kunci</p>
-                <p class="text-sm font-semibold text-[#202124] dark:text-white">Argon2id</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/80">Kunci</p>
+                <p class="text-sm font-semibold text-white">Argon2id</p>
             </div>
         </div>
-        <p class="relative z-10 mt-3 text-xs text-[#5f6368]">Password backup diturunkan menjadi kunci dengan Argon2id, bukan disimpan.</p>
+        <p class="relative z-10 mt-3 text-xs text-white/85">Password backup diturunkan menjadi kunci dengan Argon2id, bukan disimpan.</p>
     </div>
     <div class="stat-card stat-sky card-pad">
         <div class="relative z-10 flex items-center gap-3">
-            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/20">
+            <span class="stat-icon h-10 w-10">
                 <?= icon('backup', 'h-5 w-5') ?>
             </span>
             <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Format</p>
-                <p class="text-sm font-semibold text-slate-900 dark:text-white">.emgm.zip</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/80">Format</p>
+                <p class="text-sm font-semibold text-white">.emgm.zip</p>
             </div>
         </div>
-        <p class="mt-3 text-xs text-slate-500">Arsip berisi <span class="font-mono">manifest.json</span> dan <span class="font-mono">data.enc</span>.</p>
+        <p class="relative z-10 mt-3 text-xs text-white/85">Arsip berisi <span class="font-mono">manifest.json</span> dan <span class="font-mono">data.enc</span>.</p>
     </div>
 </div>
 

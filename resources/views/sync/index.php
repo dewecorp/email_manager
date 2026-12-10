@@ -14,12 +14,12 @@ $statusMeta = [
 ];
 ?>
 
-<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
+<div class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div class="min-w-0">
         <h2 class="page-heading">Sinkronisasi</h2>
         <p class="mt-1 text-sm text-[#5f6368]">Sinkronisasi incremental Gmail History API. Worker latar belakang berjalan otomatis tiap beberapa menit.</p>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
         <button type="button" class="btn-secondary" data-refresh>Muat ulang status</button>
         <button type="button" class="btn-primary" data-sync-all <?= $connected === 0 ? 'disabled' : '' ?>>
             <?= icon('sync', 'h-4 w-4') ?> Sinkronkan semua
@@ -30,32 +30,32 @@ $statusMeta = [
 <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
     <div class="stat-card stat-blue card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368]">Akun aktif</p>
-            <span class="stat-icon bg-[#e8f0fe] text-[#1a73e8] ring-[#d2e3fc]"><?= icon('users', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Akun aktif</p>
+            <span class="stat-icon"><?= icon('users', 'h-4 w-4') ?></span>
         </div>
         <p class="stat-value relative z-10 mt-3"><?= count($accounts) ?></p>
     </div>
     <div class="stat-card stat-emerald card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368]">Siap disinkron</p>
-            <span class="stat-icon bg-[#e8f0fe] text-[#1a73e8] ring-[#d2e3fc]"><?= icon('sync', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Siap disinkron</p>
+            <span class="stat-icon"><?= icon('sync', 'h-4 w-4') ?></span>
         </div>
         <p class="stat-value relative z-10 mt-3"><?= $connected ?></p>
     </div>
     <div class="stat-card stat-amber card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368]">Perlu autentikasi</p>
-            <span class="stat-icon bg-[#fef7e0] text-[#b06000] ring-[#feefc3]"><?= icon('alert', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Perlu autentikasi</p>
+            <span class="stat-icon"><?= icon('alert', 'h-4 w-4') ?></span>
         </div>
-        <p class="stat-value relative z-10 mt-3 <?= $needsReauth > 0 ? 'text-amber-600 dark:text-amber-400' : '' ?>"><?= $needsReauth ?></p>
+        <p class="stat-value relative z-10 mt-3"><?= $needsReauth ?></p>
     </div>
     <div class="stat-card stat-violet card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368]">Sinkron terakhir</p>
-            <span class="stat-icon bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:ring-indigo-500/20"><?= icon('clock', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Sinkron terakhir</p>
+            <span class="stat-icon"><?= icon('clock', 'h-4 w-4') ?></span>
         </div>
-        <p class="relative z-10 mt-3 text-sm font-semibold text-[#202124] dark:text-slate-200"><?= e($formatDate($latest['finished_at'] ?? $latest['started_at'] ?? null)) ?></p>
-        <p class="relative z-10 text-xs text-[#80868b]"><?= e($latest['account_email'] ?? 'Belum pernah') ?></p>
+        <p class="relative z-10 mt-3 text-sm font-semibold text-white"><?= e($formatDate($latest['finished_at'] ?? $latest['started_at'] ?? null)) ?></p>
+        <p class="relative z-10 text-xs text-white/80"><?= e($latest['account_email'] ?? 'Belum pernah') ?></p>
     </div>
 </div>
 

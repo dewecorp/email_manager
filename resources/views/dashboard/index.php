@@ -10,20 +10,20 @@ $formatDate = static function (?string $value): string {
 };
 
 $statCards = [
-    ['label' => 'Total akun', 'value' => $stats['total_accounts'], 'icon' => 'users', 'tone' => 'text-sky-600 dark:text-sky-400', 'icon_bg' => 'bg-sky-50 ring-sky-100 dark:bg-sky-500/10 dark:ring-sky-500/20', 'tint' => 'stat-sky'],
-    ['label' => 'Akun aktif', 'value' => $stats['active_accounts'], 'icon' => 'check', 'tone' => 'text-brand-600 dark:text-brand-400', 'icon_bg' => 'bg-brand-50 ring-brand-100 dark:bg-brand-500/10 dark:ring-brand-500/20', 'tint' => 'stat-emerald'],
-    ['label' => 'Perlu autentikasi', 'value' => $stats['needs_reauth'], 'icon' => 'alert', 'tone' => 'text-amber-600 dark:text-amber-400', 'icon_bg' => 'bg-amber-50 ring-amber-100 dark:bg-amber-500/10 dark:ring-amber-500/20', 'tint' => 'stat-amber'],
-    ['label' => 'Email belum dibaca', 'value' => $stats['unread_total'], 'icon' => 'mail', 'tone' => 'text-brand-600 dark:text-brand-400', 'icon_bg' => 'bg-brand-50 ring-brand-100 dark:bg-brand-500/10 dark:ring-brand-500/20', 'tint' => 'stat-blue'],
-    ['label' => 'Masuk hari ini', 'value' => $stats['unread_today'], 'icon' => 'inbox', 'tone' => 'text-indigo-600 dark:text-indigo-400', 'icon_bg' => 'bg-indigo-50 ring-indigo-100 dark:bg-indigo-500/10 dark:ring-indigo-500/20', 'tint' => 'stat-violet'],
+    ['label' => 'Total akun', 'value' => $stats['total_accounts'], 'icon' => 'users', 'tint' => 'stat-sky'],
+    ['label' => 'Akun aktif', 'value' => $stats['active_accounts'], 'icon' => 'check', 'tint' => 'stat-emerald'],
+    ['label' => 'Perlu autentikasi', 'value' => $stats['needs_reauth'], 'icon' => 'alert', 'tint' => 'stat-amber'],
+    ['label' => 'Email belum dibaca', 'value' => $stats['unread_total'], 'icon' => 'mail', 'tint' => 'stat-blue'],
+    ['label' => 'Masuk hari ini', 'value' => $stats['unread_today'], 'icon' => 'inbox', 'tint' => 'stat-violet'],
 ];
 ?>
 
-<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
+<div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="min-w-0">
         <h2 class="page-heading">Ringkasan</h2>
         <p class="mt-1 text-sm text-[#5f6368]">Sinkronisasi terakhir: <?= e($formatDate($stats['last_sync_at'])) ?></p>
     </div>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
         <a href="<?= e(url('/accounts')) ?>" class="btn-primary"><?= icon('plus', 'h-4 w-4') ?> Tambah Akun</a>
         <a href="<?= e(url('/inbox')) ?>" class="btn-secondary"><?= icon('inbox', 'h-4 w-4') ?> Unified Inbox</a>
         <a href="<?= e(url('/backup')) ?>" class="btn-secondary"><?= icon('backup', 'h-4 w-4') ?> Backup</a>
@@ -35,8 +35,8 @@ $statCards = [
     <?php foreach ($statCards as $card): ?>
         <div class="stat-card <?= e($card['tint']) ?> card-pad">
             <div class="relative z-10 flex items-start justify-between gap-2">
-                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368] dark:text-slate-400"><?= e($card['label']) ?></p>
-                <span class="stat-icon <?= e($card['icon_bg']) ?> <?= e($card['tone']) ?>"><?= icon($card['icon'], 'h-4 w-4') ?></span>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85"><?= e($card['label']) ?></p>
+                <span class="stat-icon"><?= icon($card['icon'], 'h-4 w-4') ?></span>
             </div>
             <p class="stat-value relative z-10 mt-3"><?= e((string) $card['value']) ?></p>
         </div>

@@ -52,7 +52,7 @@ $navigation = [
             </div>
         </div>
 
-        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav class="sidebar-scroll flex-1 space-y-1 overflow-y-auto scroll-smooth px-3 py-4">
             <p class="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9aa0a6]">Utama</p>
             <?php foreach ($navigation as $item): ?>
                 <a href="<?= e($item['href']) ?>" class="nav-link <?= $activeNav === $item['key'] ? 'nav-link-active' : '' ?>">
@@ -93,6 +93,11 @@ $navigation = [
 
             <div class="min-w-0 flex-1">
                 <h1 class="truncate text-[17px] font-semibold tracking-[-0.02em] text-[#202124] dark:text-white"><?= e($pageTitle ?? '') ?></h1>
+            </div>
+
+            <div class="shrink-0 text-right" aria-label="Waktu saat ini">
+                <p id="navbar-clock-date" class="hidden whitespace-nowrap text-[11px] font-medium leading-4 text-[#5f6368] dark:text-slate-400 sm:block">-</p>
+                <p id="navbar-clock-time" class="whitespace-nowrap text-[11px] font-semibold tabular-nums leading-4 text-[#202124] dark:text-slate-100 sm:text-sm sm:leading-5">--:--:--</p>
             </div>
 
             <button type="button" id="theme-toggle" class="btn-ghost !p-2" title="Ganti tema" aria-label="Ganti tema">

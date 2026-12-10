@@ -22,35 +22,35 @@ $statusLabel = static function (string $status): array {
 <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <div class="stat-card stat-sky card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368] dark:text-slate-400">Akun terhubung</p>
-            <span class="stat-icon bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/20"><?= icon('users', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Akun terhubung</p>
+            <span class="stat-icon"><?= icon('users', 'h-4 w-4') ?></span>
         </div>
-        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] text-[#202124] dark:text-white"><?= (int) $summary['connected'] ?> <span class="text-sm font-normal text-[#9aa0a6]">/ <?= (int) $summary['accounts'] ?></span></p>
-        <p class="relative z-10 mt-1 text-xs text-[#5f6368]">Dari total akun Gmail terdaftar.</p>
+        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] text-white"><?= (int) $summary['connected'] ?> <span class="text-sm font-normal text-white/75">/ <?= (int) $summary['accounts'] ?></span></p>
+        <p class="relative z-10 mt-1 text-xs text-white/80">Dari total akun Gmail terdaftar.</p>
     </div>
     <div class="stat-card stat-amber card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368] dark:text-slate-400">Perlu autentikasi</p>
-            <span class="stat-icon bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20"><?= icon('alert', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Perlu autentikasi</p>
+            <span class="stat-icon"><?= icon('alert', 'h-4 w-4') ?></span>
         </div>
-        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] <?= (int) $summary['needs_reauth'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-[#202124] dark:text-white' ?>"><?= (int) $summary['needs_reauth'] ?></p>
-        <p class="relative z-10 mt-1 text-xs text-[#5f6368]">Akun yang tokennya perlu diperbarui.</p>
+        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] text-white"><?= (int) $summary['needs_reauth'] ?></p>
+        <p class="relative z-10 mt-1 text-xs text-white/80">Akun yang tokennya perlu diperbarui.</p>
     </div>
     <div class="stat-card stat-violet card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368] dark:text-slate-400">Sesi aktif</p>
-            <span class="stat-icon bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:ring-indigo-500/20"><?= icon('device', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Sesi aktif</p>
+            <span class="stat-icon"><?= icon('device', 'h-4 w-4') ?></span>
         </div>
-        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] text-[#202124] dark:text-white"><?= (int) $summary['sessions'] ?></p>
-        <p class="relative z-10 mt-1 text-xs text-[#5f6368]">Perangkat yang sedang masuk.</p>
+        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] text-white"><?= (int) $summary['sessions'] ?></p>
+        <p class="relative z-10 mt-1 text-xs text-white/80">Perangkat yang sedang masuk.</p>
     </div>
-    <div class="stat-card stat-emerald card-pad">
+    <div class="stat-card <?= $oauth['configured'] ? 'stat-emerald' : 'stat-rose' ?> card-pad">
         <div class="relative z-10 flex items-start justify-between gap-2">
-            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368] dark:text-slate-400">Google OAuth</p>
-            <span class="stat-icon bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20"><?= icon('shield', 'h-4 w-4') ?></span>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">Google OAuth</p>
+            <span class="stat-icon"><?= icon('shield', 'h-4 w-4') ?></span>
         </div>
-        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] <?= $oauth['configured'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' ?>"><?= $oauth['configured'] ? 'Siap' : 'Belum' ?></p>
-        <p class="relative z-10 mt-1 text-xs text-[#5f6368]"><?= $oauth['configured'] ? 'Client ID dan redirect URI terpasang.' : 'Konfigurasi OAuth belum lengkap.' ?></p>
+        <p class="relative z-10 mt-2 text-3xl font-semibold tracking-[-0.03em] text-white"><?= $oauth['configured'] ? 'Siap' : 'Belum' ?></p>
+        <p class="relative z-10 mt-1 text-xs text-white/80"><?= $oauth['configured'] ? 'Client ID dan redirect URI terpasang.' : 'Konfigurasi OAuth belum lengkap.' ?></p>
     </div>
 </div>
 

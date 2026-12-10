@@ -12,19 +12,19 @@ $statusMeta = [
 ];
 $formatDate = static fn (?string $value): string => $value && strtotime($value) ? date('d M Y, H:i', strtotime($value)) : '—';
 $cards = [
-    ['label' => 'Akun terhubung', 'value' => $summary['total'], 'icon' => 'users', 'tint' => 'stat-sky', 'icon_bg' => 'bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-500/10 dark:text-sky-400 dark:ring-sky-500/20'],
-    ['label' => 'Status connected', 'value' => $summary['connected'], 'icon' => 'check', 'tint' => 'stat-emerald', 'icon_bg' => 'bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20'],
-    ['label' => 'Perlu autentikasi', 'value' => $summary['needs_reauth'], 'icon' => 'alert', 'tint' => 'stat-amber', 'icon_bg' => 'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20'],
-    ['label' => 'Tanpa refresh token', 'value' => $summary['missing_refresh'], 'icon' => 'shield', 'tint' => 'stat-violet', 'icon_bg' => 'bg-violet-50 text-violet-600 ring-violet-100 dark:bg-violet-500/10 dark:text-violet-400 dark:ring-violet-500/20'],
+    ['label' => 'Akun terhubung', 'value' => $summary['total'], 'icon' => 'users', 'tint' => 'stat-sky'],
+    ['label' => 'Status connected', 'value' => $summary['connected'], 'icon' => 'check', 'tint' => 'stat-emerald'],
+    ['label' => 'Perlu autentikasi', 'value' => $summary['needs_reauth'], 'icon' => 'alert', 'tint' => 'stat-amber'],
+    ['label' => 'Tanpa refresh token', 'value' => $summary['missing_refresh'], 'icon' => 'shield', 'tint' => 'stat-violet'],
 ];
 ?>
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
+    <div class="min-w-0">
         <h2 class="page-heading">Authentication Manager</h2>
         <p class="mt-1 text-sm text-[#5f6368]">Status token dan autentikasi seluruh akun. Nilai token tidak pernah ditampilkan.</p>
     </div>
-    <a href="<?= e(url('/accounts')) ?>" class="btn-secondary"><?= icon('users', 'h-4 w-4') ?> Kelola Akun</a>
+    <a href="<?= e(url('/accounts')) ?>" class="btn-secondary shrink-0 self-start sm:self-auto"><?= icon('users', 'h-4 w-4') ?> Kelola Akun</a>
 </div>
 
 <?php if (!$oauthConfigured): ?>
@@ -37,8 +37,8 @@ $cards = [
     <?php foreach ($cards as $card): ?>
         <div class="stat-card <?= e($card['tint']) ?> card-pad">
             <div class="relative z-10 flex items-center justify-between">
-                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5f6368] dark:text-slate-400"><?= e($card['label']) ?></p>
-                <span class="stat-icon <?= e($card['icon_bg']) ?>"><?= icon($card['icon'], 'h-4 w-4') ?></span>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85"><?= e($card['label']) ?></p>
+                <span class="stat-icon"><?= icon($card['icon'], 'h-4 w-4') ?></span>
             </div>
             <p class="stat-value relative z-10 mt-3"><?= e((string) $card['value']) ?></p>
         </div>

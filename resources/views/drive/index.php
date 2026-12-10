@@ -15,13 +15,13 @@ $needsReconnect = array_values(array_filter($accounts, static fn (array $a): boo
 
 <div id="drive-app" data-config="<?= $config ?>" class="min-h-[70vh]">
     <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
+        <div class="min-w-0">
             <h2 class="page-heading">Google Drive</h2>
             <p class="mt-1 text-sm text-[#5f6368]">
                 Semua Drive dari akun yang terhubung dalam satu tempat. File tetap disimpan di Google Drive.
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+        <div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
             <button type="button" class="btn-secondary shrink-0 whitespace-nowrap" data-drive-sync>
                 <?= icon('sync', 'h-4 w-4') ?> Sinkronkan
             </button>
