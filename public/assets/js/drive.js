@@ -265,8 +265,31 @@
             icon: 'success',
             title: copied ? 'Link publik disalin' : 'Link publik',
             html: '<p class="mb-2 text-xs text-slate-500">Siapa pun dengan link bisa melihat item ini.</p>' +
-                '<input readonly class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" value="' + escapeHtml(url) + '">',
+                '<div class="flex items-center gap-2">' +
+                '<input readonly data-share-link class="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900" value="' + escapeHtml(url) + '">' +
+                '<button type="button" data-share-copy class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1a73e8] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1765cc]">' +
+                ico('link', 'h-3.5 w-3.5') + '<span data-share-copy-label>Salin</span>' +
+                '</button>' +
+                '</div>',
             confirmButtonText: 'Tutup',
+            didOpen: function () {
+                const input = document.querySelector('[data-share-link]');
+                const button = document.querySelector('[data-share-copy]');
+                const label = button ? button.querySelector('[data-share-copy-label]') : null;
+
+                button?.addEventListener('click', async function () {
+                    const value = input ? input.value : url;
+                    if (input) {
+                        input.focus();
+                        input.select();
+                    }
+                    const ok = await copyText(value);
+                    if (label) {
+                        label.textContent = ok ? 'Tersalin' : 'Pilih manual';
+                        window.setTimeout(function () { label.textContent = 'Salin'; }, 1600);
+                    }
+                });
+            },
         });
     }
 

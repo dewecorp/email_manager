@@ -14,21 +14,21 @@ $needsReconnect = array_values(array_filter($accounts, static fn (array $a): boo
 ?>
 
 <div id="drive-app" data-config="<?= $config ?>" class="min-h-[70vh]">
-    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h2 class="page-heading">Google Drive</h2>
             <p class="mt-1 text-sm text-[#5f6368]">
                 Semua Drive dari akun yang terhubung dalam satu tempat. File tetap disimpan di Google Drive.
             </p>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-secondary" data-drive-sync>
+        <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+            <button type="button" class="btn-secondary shrink-0 whitespace-nowrap" data-drive-sync>
                 <?= icon('sync', 'h-4 w-4') ?> Sinkronkan
             </button>
-            <button type="button" class="btn-secondary" data-new-folder <?= $hasDriveAccount ? '' : 'disabled' ?>>
+            <button type="button" class="btn-secondary shrink-0 whitespace-nowrap" data-new-folder <?= $hasDriveAccount ? '' : 'disabled' ?>>
                 <?= icon('folder', 'h-4 w-4') ?> Folder baru
             </button>
-            <button type="button" class="btn-primary" data-upload <?= $hasDriveAccount ? '' : 'disabled title="Reconnect akun dengan izin Drive terlebih dahulu"' ?>>
+            <button type="button" class="btn-primary shrink-0 whitespace-nowrap" data-upload <?= $hasDriveAccount ? '' : 'disabled title="Reconnect akun dengan izin Drive terlebih dahulu"' ?>>
                 <?= icon('plus', 'h-4 w-4') ?> Upload
             </button>
         </div>
@@ -162,6 +162,7 @@ $needsReconnect = array_values(array_filter($accounts, static fn (array $a): boo
                     </div>
                     <p class="truncate text-xs text-slate-500" data-preview-meta></p>
                 </div>
+                <button type="button" class="btn-secondary !p-2" data-preview-action="copylink" title="Salin link publik" aria-label="Salin link publik"><?= icon('link', 'h-4 w-4') ?></button>
                 <a data-preview-open class="btn-secondary !px-2.5 !py-1 text-xs" target="_blank" rel="noopener">Buka di Drive</a>
                 <a data-preview-download class="btn-secondary !px-2.5 !py-1 text-xs">Download</a>
                 <button type="button" class="btn-ghost !p-2" data-preview-close aria-label="Tutup"><?= icon('x', 'h-4 w-4') ?></button>
