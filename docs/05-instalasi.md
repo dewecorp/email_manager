@@ -24,11 +24,11 @@ php -r "echo base64_encode(random_bytes(32));"   # tempel ke APP_KEY
 php bin/migrate.php
 php bin/seed.php
 
-# 3. Jalankan (development)
-php -S 127.0.0.1:8123 -t public public/index.php
+# 3. Akses lewat Apache Laragon
+# Subfolder otomatis: http://localhost/email_manager (tanpa port)
 ```
 
-Buka `http://127.0.0.1:8123` → login dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD` dari `.env`.
+Buka `http://localhost/email_manager` → login dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD` dari `.env`.
 
 > Setelah login pertama, ganti password admin. Fitur ganti password menyusul di Fase 7.
 
@@ -80,7 +80,7 @@ Lihat `docs/03-auth-oauth.md` bagian 7. Ringkas:
 
 1. Aktifkan **Gmail API** dan **Google Drive API** di Google Cloud Console (APIs & Services → Library). Tanpa Drive API, sinkronisasi Drive gagal `403 accessNotConfigured`.
 2. Buat OAuth client ID tipe **Web application**.
-3. Authorized redirect URI: `http://127.0.0.1:8123/oauth/google/callback` untuk lokal.
+3. Authorized redirect URI: `http://localhost/email_manager/oauth/google/callback` untuk lokal.
 4. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` di `.env`.
 5. Pastikan `APP_URL` sama dengan origin yang dipakai.
 6. Tambahkan akun lewat `/accounts`. Jika belum dikonfigurasi, tombol tambah akun otomatis dinonaktifkan.

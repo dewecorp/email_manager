@@ -24,10 +24,9 @@ npm install && npm run build
 copy .env.example .env   # isi APP_KEY, DB_*, ADMIN_*
 php bin/migrate.php
 php bin/seed.php
-php -S 127.0.0.1:8123 -t public public/index.php
 ```
 
-Buka `http://127.0.0.1:8123`.
+Buka `http://localhost/email_manager` (subfolder Laragon, tanpa port).
 
 ## Uji
 
@@ -45,7 +44,7 @@ php tests\phase7.php                                          # Drive mapper, ca
 1. Google Cloud Console → buat project → aktifkan **Gmail API**.
 2. OAuth consent screen → External → tambahkan scope `mail.google.com`, `gmail.modify`, `gmail.send`, `https://www.googleapis.com/auth/drive`, `openid`, `email`, `profile` → tambahkan test user.
 3. Credentials → OAuth client ID → **Web application**.
-4. Authorized redirect URI: `http://127.0.0.1:8123/oauth/google/callback` (samakan dengan `GOOGLE_REDIRECT_URI`).
+4. Authorized redirect URI: `http://localhost/email_manager/oauth/google/callback` (samakan dengan `GOOGLE_REDIRECT_URI`).
 5. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` di `.env`.
 6. Buka `/accounts` → **Tambah Akun Google**.
 

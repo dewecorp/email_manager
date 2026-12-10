@@ -2,7 +2,16 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Tolak akses langsung ke kode internal.
     RewriteRule ^(app|config|database|resources|routes|storage|bin|desktop|docs|vendor|node_modules)(/|$) - [R=404,L]
+
+    # Sajikan aset publik lewat http://localhost/email_manager/...
+    RewriteRule ^(assets|uploads)/(.*)$ public/$1/$2 [L]
+    RewriteRule ^(manifest\.json|sw\.js)$ public/$1 [L]
+
+    # Semua request lain masuk ke front controller public/.
+    RewriteRule ^ public/index.php [QSA,L]
 </IfModule>
 
 <FilesMatch "^\.">

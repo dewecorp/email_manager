@@ -154,8 +154,8 @@ GET    /api/v1/audit-logs
 
 ## 7. Desktop (Tauri)
 
-- Tauri 2 membungkus UI yang sama; saat start: cek MySQL lokal → jalankan migrasi → spawn sidecar `php -S 127.0.0.1:<port acak> -t public` → inject `APP_KEY` dari DPAPI via environment proses.
-- Port acak + token lokal (`DESKTOP_TOKEN`) untuk mencegah proses lain memanggil API lokal.
+- Tauri 2 membungkus UI yang sama; saat start: cek MySQL lokal → jalankan migrasi → jalankan sidecar PHP lokal → inject `APP_KEY` dari DPAPI via environment proses.
+- Token lokal (`DESKTOP_TOKEN`) untuk mencegah proses lain memanggil API lokal.
 - Notifikasi desktop via plugin notification; background sync mengandalkan worker yang dijalankan scheduler internal aplikasi (bukan Windows Service) — sesuai izin pengguna.
 - PWA tetap bisa dipasang dari deployment web; keduanya memakai API yang sama.
 

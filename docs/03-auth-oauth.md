@@ -132,7 +132,7 @@ TokenService::getValidAccessToken(accountId):
 2. OAuth consent screen: External (atau Internal untuk Workspace), tambahkan scope di atas, tambahkan test user selama mode Testing.
 3. Credentials → OAuth client ID → **Web application**.
    - Authorized redirect URI: `https://<domain>/oauth/google/callback`
-   - Untuk desktop lokal: tambahkan juga `http://127.0.0.1:<port>/oauth/google/callback` bila memakai loopback; atau gunakan redirect web yang sama dan selesaikan flow di browser sistem lalu teruskan code ke aplikasi.
+   - Untuk desktop lokal: gunakan redirect web yang sama (`http://localhost/email_manager/oauth/google/callback`) tanpa port, lalu selesaikan flow di browser sistem dan teruskan code ke aplikasi.
 4. Salin Client ID/Secret ke `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`).
 5. Untuk produksi publik: ajukan verifikasi Google (restricted scopes) + privacy policy + demo video.
 
