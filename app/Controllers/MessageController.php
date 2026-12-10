@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Request;
+use App\Core\Response;
+use App\Services\Gmail\GmailException;
+use App\Services\Gmail\MessageService;
+use Throwable;
+
+final class MessageController extends Controller
+{
+    public function __construct(private readonly MessageService $messages)
+    {
+    }
+
+    public function index(Request $request): Response
+    {
+        [$accountIds, $folder, $q, $page, $perPage] = $this->listFilters($request);
+
+        try {
+            $result = $this->messages->listForUser((int) auth_user()['id'], [
+                'account_ids' => $accountIds,
+                'folder' => $folder,
+                'q' => $q,
+                'page' => $page,
+                'per_page' => $perPage,
+            ]);
+        } catch (Throwable $e) {
+            return $this->fail('messages_failed', $e->getMessage(), 500);
+        }
+
+        return $this->ok($result);
+    }
+
+    public function show(Request $request, string $accountId, string $messageId): Response
+    {
+        try {
+            $message = $this->messages->detail(
+                (int) auth_user()['id'],
+                (int) $accountId,
+                $messageId,
+                filter_var($request->query('block_images', '0'), FILTER_VALIDATE_BOOL),
+            );
+        } catch (GmailException $e) {
+            return $this->fail('message_failed', $e->getMessage(), $e->httpStatus);
+        }
+
+        return $this->ok(['message' => $message]);
+    }
+
+    public function action(Request $request, string $accountId, string $messageId): Response
+    {
+        $action = (string) $request->input('action', '');
+
+        try {
+            $message = $this->messages->action((int) auth_user()['id'], (int) $accountId, $messageId, $action);
+        } catch (GmailException $e) {
+            return $this->fail('action_failed', $e->getMessage(), $e->httpStatus);
+        }
+
+        return $this->ok(['message' => $message]);
+    }
+
+    public function modify(Request $request, string $accountId, string $messageId): Response
+    {
+        $add = $request->input('add_label_ids', []);
+        $remove = $request->input('remove_label_ids', []);
+
+        try {
+            $message = $this->messages->modify(
+                (int) auth_user()['id'],
+                (int) $accountId,
+                $messageId,
+                is_array($add) ? $add : [(string) $add],
+                is_array($remove) ? $remove : [(string) $remove],
+            );
+        } catch (GmailException $e) {
+            return $this->fail('modify_failed', $e->getMessage(), $e->httpStatus);
+        }
+
+        return $this->ok(['message' => $message]);
+    }
+
+    public function send(Request $request): Response
+    {
+        $isMultipart = str_contains((string) $request->header('Content-Type', ''), 'multipart/form-data');
+        $input = $isMultipart ? $request->postAll() : $request->json();
+
+        try {
+            $result = $this->messages->send((int) auth_user()['id'], $input, $request->files());
+        } catch (GmailException $e) {
+            return $this->fail('send_failed', $e->getMessage(), $e->httpStatus);
+        }
+
+        return $this->ok(['message' => $result, 'notice' => 'Email berhasil dikirim melalui Gmail.']);
+    }
+
+    public function attachment(Request $request, string $accountId, string $messageId, string $attachmentId): Response
+    {
+        try {
+            $attachment = $this->messages->attachment(
+                (int) auth_user()['id'],
+                (int) $accountId,
+                $messageId,
+                $attachmentId,
+            );
+        } catch (GmailException $e) {
+            return $this->fail('attachment_failed', $e->getMessage(), $e->httpStatus);
+        }
+
+        $filename = preg_replace('/[\r\n"]+/', '', $attachment['filename']) ?: 'lampiran';
+        $ascii = preg_replace('/[^\x20-\x7E]+/', '_', $filename) ?: 'attachment';
+
+        return new Response($attachment['data'], 200, [
+            'Content-Type' => $attachment['mime_type'] !== '' ? $attachment['mime_type'] : 'application/octet-stream',
+            'Content-Length' => (string) $attachment['size'],
+            'Content-Disposition' => 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($filename),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * @return array{0: array<int, int>, 1: string, 2: string, 3: int, 4: int}
+     */
+    private function listFilters(Request $request): array
+    {
+        $accountIds = $request->query('account_ids', []);
+        if (is_string($accountIds)) {
+            $accountIds = preg_split('/[,\s]+/', $accountIds) ?: [];
+        }
+        $accountIds = array_values(array_unique(array_filter(array_map('intval', (array) $accountIds))));
+
+        $folder = (string) $request->query('folder', 'inbox');
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 200);
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = (int) $request->query('per_page', 25);
+
+        return [$accountIds, $folder, $q, $page, $perPage];
+    }
+}

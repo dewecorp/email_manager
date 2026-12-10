@@ -1,0 +1,21 @@
+{
+  "name": "Email Manager",
+  "short_name": "EmailMgr",
+  "description": "Pengelolaan banyak akun Gmail dalam satu dashboard terpadu",
+  "start_url": "/inbox",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

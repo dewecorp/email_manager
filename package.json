@@ -1,0 +1,17 @@
+{
+    "name": "email-manager/assets",
+    "private": true,
+    "version": "0.1.0",
+    "scripts": {
+        "build": "npm run copy:vendor && npm run build:css",
+        "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
+        "dev:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --watch",
+        "copy:vendor": "node scripts/copy-vendor.mjs"
+    },
+    "devDependencies": {
+        "tailwindcss": "^3.4.17"
+    },
+    "dependencies": {
+        "sweetalert2": "^11.22.2"
+    }
+}

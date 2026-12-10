@@ -1,0 +1,61 @@
+CREATE TABLE email_cache (
+  id                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  google_account_id BIGINT UNSIGNED NOT NULL,
+  gmail_message_id  VARCHAR(32) NOT NULL,
+  thread_id         VARCHAR(32) NOT NULL,
+  history_id        BIGINT UNSIGNED NULL,
+  from_name         VARCHAR(255) NULL,
+  from_email        VARCHAR(254) NULL,
+  to_emails         JSON NULL,
+  cc_emails         JSON NULL,
+  subject           VARCHAR(998) NULL,
+  snippet           VARCHAR(255) NULL,
+  internal_date     DATETIME(3) NOT NULL,
+  is_unread         TINYINT(1) NOT NULL DEFAULT 0,
+  is_starred        TINYINT(1) NOT NULL DEFAULT 0,
+  is_important      TINYINT(1) NOT NULL DEFAULT 0,
+  has_attachment    TINYINT(1) NOT NULL DEFAULT 0,
+  label_ids         JSON NULL,
+  folder            VARCHAR(20) NOT NULL DEFAULT 'inbox',
+  size_estimate     INT UNSIGNED NULL,
+  cached_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_msg_account_message (google_account_id, gmail_message_id),
+  KEY idx_msg_account_date (google_account_id, internal_date DESC),
+  KEY idx_msg_account_folder (google_account_id, folder, internal_date DESC),
+  KEY idx_msg_account_unread (google_account_id, is_unread, internal_date DESC),
+  KEY idx_msg_thread (google_account_id, thread_id),
+  CONSTRAINT fk_msg_account FOREIGN KEY (google_account_id) REFERENCES google_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE email_attachments (
+  id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email_cache_id      BIGINT UNSIGNED NOT NULL,
+  gmail_attachment_id TEXT CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  filename            VARCHAR(255) NOT NULL,
+  mime_type           VARCHAR(120) NOT NULL,
+  size_bytes          INT UNSIGNED NOT NULL DEFAULT 0,
+  content_id          VARCHAR(255) NULL,
+  is_inline           TINYINT(1) NOT NULL DEFAULT 0,
+  KEY idx_att_email (email_cache_id),
+  CONSTRAINT fk_att_email FOREIGN KEY (email_cache_id) REFERENCES email_cache(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE sync_history (
+  id                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  google_account_id BIGINT UNSIGNED NOT NULL,
+  user_id           BIGINT UNSIGNED NOT NULL,
+  type              ENUM('initial','incremental','manual','scheduled') NOT NULL,
+  status            ENUM('running','success','partial','failed') NOT NULL DEFAULT 'running',
+  started_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  finished_at       DATETIME NULL,
+  duration_ms       INT UNSIGNED NULL,
+  messages_fetched  INT UNSIGNED NOT NULL DEFAULT 0,
+  history_id_from   BIGINT UNSIGNED NULL,
+  history_id_to     BIGINT UNSIGNED NULL,
+  error_message     TEXT NULL,
+  KEY idx_sync_account_time (google_account_id, started_at DESC),
+  KEY idx_sync_user_time (user_id, started_at DESC),
+  CONSTRAINT fk_sync_account FOREIGN KEY (google_account_id) REFERENCES google_accounts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_sync_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

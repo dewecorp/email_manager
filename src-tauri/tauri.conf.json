@@ -1,0 +1,64 @@
+{
+  "productName": "Email Manager",
+  "version": "1.0.0",
+  "identifier": "com.emailmanager.desktop",
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "devPath": "http://127.0.0.1:8123",
+    "distDir": "../public"
+  },
+  "package": {
+    "productName": "Email Manager",
+    "version": "1.0.0"
+  },
+  "tauri": {
+    "allowlist": {
+      "all": false,
+      "shell": {
+        "all": false,
+        "open": true
+      }
+    },
+    "bundle": {
+      "active": true,
+      "category": "Office",
+      "copyright": "© 2026 Email Manager",
+      "icon": [
+        "icons/32x32.png",
+        "icons/128x128.png",
+        "icons/128x128@2x.png",
+        "icons/icon.ico"
+      ],
+      "identifier": "com.emailmanager.desktop",
+      "longDescription": "Aplikasi pengelolaan banyak akun Gmail web dan desktop.",
+      "macOS": {
+        "entitlements": null,
+        "exceptionDomain": "",
+        "frameworks": [],
+        "providerSigningIdentity": null,
+        "signingIdentity": null
+      },
+      "resources": [],
+      "shortDescription": "Email Manager Desktop",
+      "targets": "all",
+      "windows": {
+        "certificateThumbprint": null,
+        "digestAlgorithm": "sha256",
+        "timestampUrl": ""
+      }
+    },
+    "security": {
+      "csp": "default-src 'self' http://127.0.0.1:8123 https://accounts.google.com https://oauth2.googleapis.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:;"
+    },
+    "windows": [
+      {
+        "fullscreen": false,
+        "height": 800,
+        "resizable": true,
+        "title": "Email Manager",
+        "width": 1200
+      }
+    ]
+  }
+}
