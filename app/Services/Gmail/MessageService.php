@@ -155,6 +155,12 @@ final class MessageService
                 case 'untrash':
                     $message = $gmail->users_messages->untrash('me', $messageId);
                     break;
+                case 'delete':
+                    $gmail->users_messages->delete('me', $messageId);
+                    $this->cache->remove($accountId, $messageId);
+                    AuditLogger::log('email_delete_forever', ['message_id' => $messageId], $userId, $accountId, 'email', $messageId);
+
+                    return ['id' => 0, 'gmail_message_id' => $messageId, 'deleted' => true];
                 case 'spam':
                     return $this->modify($userId, $accountId, $messageId, ['SPAM'], ['INBOX']);
                 case 'not-spam':
@@ -163,6 +169,14 @@ final class MessageService
                     throw new GmailException('Aksi email tidak dikenal.', 422);
             }
         } catch (GoogleServiceException $e) {
+            if ($action === 'delete' && (int) $e->getCode() === 403) {
+                throw new GmailException(
+                    'Hapus permanen butuh izin Gmail penuh. Buka Authentication Manager, klik Reconnect pada akun ini, lalu coba lagi.',
+                    403,
+                    true,
+                );
+            }
+
             throw $this->mapGoogleException($e, 'Gagal menjalankan aksi email.');
         }
 
@@ -175,6 +189,58 @@ final class MessageService
         AuditLogger::log('email_' . str_replace('-', '_', $action), ['message_id' => $messageId], $userId, $accountId, 'email', $messageId);
 
         return $row;
+    }
+
+    /**
+     * Apply one action to many messages across accounts.
+     *
+     * @param array<int, array{account_id?: mixed, message_id?: mixed}> $items
+     * @return array{action: string, processed: int, failed: int, skipped: int, errors: array<int, array<string, mixed>>}
+     */
+    public function bulkAction(int $userId, array $items, string $action): array
+    {
+        $allowed = ['read', 'unread', 'star', 'unstar', 'archive', 'move-inbox', 'trash', 'untrash', 'spam', 'not-spam', 'delete'];
+        if (!in_array($action, $allowed, true)) {
+            throw new GmailException('Aksi massal tidak dikenal.', 422);
+        }
+
+        $requested = count($items);
+        $items = array_slice($items, 0, 100);
+        $processed = 0;
+        $errors = [];
+
+        foreach (array_slice($items, 0, 100) as $item) {
+            $accountId = (int) ($item['account_id'] ?? 0);            $messageId = (string) ($item['message_id'] ?? '');
+
+            if ($accountId <= 0 || $messageId === '') {
+                continue;
+            }
+
+            try {
+                $this->action($userId, $accountId, $messageId, $action);
+                $processed++;
+            } catch (GmailException $e) {
+                $errors[] = [
+                    'account_id' => $accountId,
+                    'message_id' => $messageId,
+                    'message' => $e->getMessage(),
+                ];
+            } catch (Throwable $e) {
+                $errors[] = [
+                    'account_id' => $accountId,
+                    'message_id' => $messageId,
+                    'message' => 'Gagal memproses email.',
+                ];
+            }
+        }
+
+        return [
+            'action' => $action,
+            'processed' => $processed,
+            'failed' => count($errors),
+            'skipped' => max(0, $requested - count($items)),
+            'errors' => array_slice($errors, 0, 20),
+        ];
     }
 
     /**
@@ -255,6 +321,23 @@ final class MessageService
             'subject' => mb_substr($subject, 0, 200),
             'attachments' => count($attachments),
         ], $userId, $accountId);
+
+        // Simpan langsung ke cache agar folder Terkirim tidak menunggu sync.
+        try {
+            $sentMessage = $gmail->users_messages->get('me', (string) $sent->getId(), [
+                'format' => 'metadata',
+                'metadataHeaders' => ['From', 'To', 'Cc', 'Subject', 'Date', 'Message-ID'],
+            ]);
+            if ($sentMessage instanceof Message) {
+                $this->cache->upsert($accountId, GmailMessageMapper::metadata($sentMessage));
+            }
+        } catch (Throwable $e) {
+            Logger::error('Gagal menyimpan email terkirim ke cache', [
+                'account_id' => $accountId,
+                'message_id' => $sent->getId(),
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return [
             'id' => $sent->getId(),

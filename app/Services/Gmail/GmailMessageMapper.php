@@ -39,6 +39,7 @@ final class GmailMessageMapper
             'has_attachment' => self::hasAttachment($payload) ? 1 : 0,
             'label_ids' => $labelIds,
             'folder' => self::folderFromLabels($labelIds),
+            'category' => self::categoryFromLabels($labelIds),
             'size_estimate' => (int) ($message->getSizeEstimate() ?? 0),
         ];
     }
@@ -121,6 +122,29 @@ final class GmailMessageMapper
         }
 
         return 'archive';
+    }
+
+    /**
+     * Gmail tabs: Primary, Social, Promotions, Updates, Forums.
+     *
+     * @param array<int, string> $labelIds
+     */
+    public static function categoryFromLabels(array $labelIds): string
+    {
+        if (in_array('CATEGORY_SOCIAL', $labelIds, true)) {
+            return 'social';
+        }
+        if (in_array('CATEGORY_PROMOTIONS', $labelIds, true)) {
+            return 'promotions';
+        }
+        if (in_array('CATEGORY_UPDATES', $labelIds, true)) {
+            return 'updates';
+        }
+        if (in_array('CATEGORY_FORUMS', $labelIds, true)) {
+            return 'forums';
+        }
+
+        return 'primary';
     }
 
     /**

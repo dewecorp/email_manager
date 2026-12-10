@@ -242,6 +242,14 @@
         scrollbar-color: #c9cdd4 transparent;
     }
 
+    .category-tabs {
+        scrollbar-width: none;
+    }
+
+    .category-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
     .inbox-scroll::-webkit-scrollbar {
         width: 8px;
         height: 8px;

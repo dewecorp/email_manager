@@ -26,6 +26,10 @@ class InboxController extends Controller
         $accounts = $this->accounts->listForUser($userId);
 
         $folder = (string) $request->query('folder', 'inbox');
+        $category = (string) $request->query('category', 'all');
+        if (!in_array($category, ['all', 'primary', 'social', 'promotions', 'updates', 'forums'], true)) {
+            $category = 'all';
+        }
         $accountIds = $request->query('account_ids', $request->query('account', []));
         if (!is_array($accountIds)) {
             $accountIds = array_filter(array_map('intval', preg_split('/[,\s]+/', (string) $accountIds) ?: []));
@@ -40,6 +44,7 @@ class InboxController extends Controller
             'initialFilters' => [
                 'account_ids' => $accountIds,
                 'folder' => $folder !== '' ? $folder : 'inbox',
+                'category' => $category,
                 'q' => (string) $request->query('q', ''),
             ],
             'hasConnectedAccount' => count(array_filter($accounts, static fn (array $a): bool => $a['connection_status'] === 'connected' && (int) $a['is_active'] === 1)) > 0,

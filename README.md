@@ -42,7 +42,7 @@ php tests\phase3.php                                          # MIME, sanitizer,
 ## Google OAuth (Fase 2)
 
 1. Google Cloud Console → buat project → aktifkan **Gmail API**.
-2. OAuth consent screen → External → tambahkan scope `gmail.modify`, `gmail.send`, `openid`, `email`, `profile` → tambahkan test user.
+2. OAuth consent screen → External → tambahkan scope `mail.google.com`, `gmail.modify`, `gmail.send`, `openid`, `email`, `profile` → tambahkan test user.
 3. Credentials → OAuth client ID → **Web application**.
 4. Authorized redirect URI: `http://127.0.0.1:8123/oauth/google/callback` (samakan dengan `GOOGLE_REDIRECT_URI`).
 5. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` di `.env`.

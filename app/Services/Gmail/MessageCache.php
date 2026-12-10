@@ -20,8 +20,8 @@ final class MessageCache
             'INSERT INTO email_cache
                 (google_account_id, gmail_message_id, thread_id, history_id, from_name, from_email,
                  to_emails, cc_emails, subject, snippet, internal_date, is_unread, is_starred,
-                 is_important, has_attachment, label_ids, folder, size_estimate)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AS new
+                 is_important, has_attachment, label_ids, folder, category, size_estimate)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AS new
              ON DUPLICATE KEY UPDATE
                 thread_id = new.thread_id,
                 history_id = new.history_id,
@@ -38,6 +38,7 @@ final class MessageCache
                 has_attachment = new.has_attachment,
                 label_ids = new.label_ids,
                 folder = new.folder,
+                category = new.category,
                 size_estimate = new.size_estimate,
                 cached_at = CURRENT_TIMESTAMP'
         )->execute([
@@ -58,6 +59,7 @@ final class MessageCache
             (int) ($data['has_attachment'] ?? 0),
             json_encode($labelIds, JSON_UNESCAPED_SLASHES),
             (string) ($data['folder'] ?? 'inbox'),
+            (string) ($data['category'] ?? 'primary'),
             (int) ($data['size_estimate'] ?? 0),
         ]);
     }
@@ -69,6 +71,36 @@ final class MessageCache
             ->execute([$accountId, $messageId]);
     }
 
+    /**
+     * @param array<int, string> $messageIds
+     * @return array<int, string>
+     */
+    public function missingIds(int $accountId, array $messageIds): array
+    {
+        $messageIds = array_values(array_unique(array_filter($messageIds)));
+        if ($messageIds === []) {
+            return [];
+        }
+
+        $existing = [];
+        foreach (array_chunk($messageIds, 500) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = Database::connection()->prepare(
+                'SELECT gmail_message_id FROM email_cache
+                 WHERE google_account_id = ? AND gmail_message_id IN (' . $placeholders . ')'
+            );
+            $stmt->execute(array_merge([$accountId], $chunk));
+            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                $existing[(string) $id] = true;
+            }
+        }
+
+        return array_values(array_filter(
+            $messageIds,
+            static fn (string $id): bool => !isset($existing[$id]),
+        ));
+    }
+
     /** @param array<int, string> $labelIds */
     public function applyLabels(int $accountId, string $messageId, array $labelIds): void
     {
@@ -76,7 +108,7 @@ final class MessageCache
 
         Database::connection()->prepare(
             'UPDATE email_cache
-             SET label_ids = ?, is_unread = ?, is_starred = ?, is_important = ?, folder = ?
+             SET label_ids = ?, is_unread = ?, is_starred = ?, is_important = ?, folder = ?, category = ?
              WHERE google_account_id = ? AND gmail_message_id = ?'
         )->execute([
             json_encode($labelIds, JSON_UNESCAPED_SLASHES),
@@ -84,6 +116,7 @@ final class MessageCache
             in_array('STARRED', $labelIds, true) ? 1 : 0,
             in_array('IMPORTANT', $labelIds, true) ? 1 : 0,
             GmailMessageMapper::folderFromLabels($labelIds),
+            GmailMessageMapper::categoryFromLabels($labelIds),
             $accountId,
             $messageId,
         ]);
@@ -211,7 +244,7 @@ final class MessageCache
     public function countsForUser(int $userId, array $filters = []): array
     {
         $pdo = Database::connection();
-        [$where, $params] = $this->buildWhere($userId, array_merge($filters, ['folder' => 'all']));
+        [$where, $params] = $this->buildWhere($userId, array_merge($filters, ['folder' => 'counts', 'category' => 'all']));
 
         $stmt = $pdo->prepare(
             'SELECT
@@ -222,6 +255,12 @@ final class MessageCache
                 SUM(ec.folder = "archive") AS archive,
                 SUM(ec.folder = "trash") AS trash,
                 SUM(ec.folder = "spam") AS spam,
+                SUM(ec.folder = "inbox" AND ec.category = "primary") AS category_primary,
+                SUM(ec.folder = "inbox" AND ec.category = "social") AS category_social,
+                SUM(ec.folder = "inbox" AND ec.category = "promotions") AS category_promotions,
+                SUM(ec.folder = "inbox" AND ec.category = "updates") AS category_updates,
+                SUM(ec.folder = "inbox" AND ec.category = "forums") AS category_forums,
+                SUM(ec.folder NOT IN ("trash", "spam")) AS all_messages,
                 SUM(ec.folder NOT IN ("trash", "spam")) AS total
              FROM email_cache ec
              INNER JOIN google_accounts ga ON ga.id = ec.google_account_id
@@ -238,6 +277,12 @@ final class MessageCache
             'archive' => $row['archive'] ?? 0,
             'trash' => $row['trash'] ?? 0,
             'spam' => $row['spam'] ?? 0,
+            'category_primary' => $row['category_primary'] ?? 0,
+            'category_social' => $row['category_social'] ?? 0,
+            'category_promotions' => $row['category_promotions'] ?? 0,
+            'category_updates' => $row['category_updates'] ?? 0,
+            'category_forums' => $row['category_forums'] ?? 0,
+            'all' => $row['all_messages'] ?? 0,
             'total' => $row['total'] ?? 0,
         ]);
     }
@@ -283,11 +328,13 @@ final class MessageCache
         }
 
         $folder = (string) ($filters['folder'] ?? 'inbox');
-        $folder = in_array($folder, ['inbox', 'unread', 'starred', 'sent', 'archive', 'trash', 'spam', 'all'], true)
+        $folder = in_array($folder, ['inbox', 'unread', 'starred', 'sent', 'archive', 'trash', 'spam', 'all', 'counts'], true)
             ? $folder
             : 'inbox';
 
         switch ($folder) {
+            case 'counts':
+                break;
             case 'unread':
                 $where[] = 'ec.is_unread = 1 AND ec.folder NOT IN ("trash", "spam")';
                 break;
@@ -300,6 +347,12 @@ final class MessageCache
             default:
                 $where[] = 'ec.folder = ?';
                 $params[] = $folder;
+        }
+
+        $category = (string) ($filters['category'] ?? 'all');
+        if (in_array($category, ['primary', 'social', 'promotions', 'updates', 'forums'], true)) {
+            $where[] = 'ec.category = ?';
+            $params[] = $category;
         }
 
         $query = trim((string) ($filters['q'] ?? ''));
@@ -335,6 +388,7 @@ final class MessageCache
             'has_attachment' => (int) $row['has_attachment'] === 1,
             'label_ids' => $this->decodeJsonList($row['label_ids'] ?? null),
             'folder' => (string) $row['folder'],
+            'category' => (string) ($row['category'] ?? 'primary'),
             'size_estimate' => (int) ($row['size_estimate'] ?? 0),
         ];
 

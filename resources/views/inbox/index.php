@@ -29,6 +29,14 @@ $config = e(json_encode([
         ['key' => 'trash', 'label' => 'Sampah'],
         ['key' => 'all', 'label' => 'Semua email'],
     ],
+    'categories' => [
+        ['key' => 'all', 'label' => 'Semua'],
+        ['key' => 'primary', 'label' => 'Utama'],
+        ['key' => 'social', 'label' => 'Sosial'],
+        ['key' => 'promotions', 'label' => 'Promosi'],
+        ['key' => 'updates', 'label' => 'Pembaruan'],
+        ['key' => 'forums', 'label' => 'Forum'],
+    ],
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 ?>
 
@@ -103,7 +111,13 @@ $config = e(json_encode([
                     <button type="button" class="btn-ghost !px-2.5" data-reload title="Muat ulang"><?= icon('refresh', 'h-4 w-4') ?></button>
                 </form>
                 <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-xs text-[#5f6368]" data-result-summary>Memuat email…</p>
+                    <div class="flex min-w-0 items-center gap-2">
+                        <label class="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-[#5f6368]" title="Pilih semua email yang tampil">
+                            <input type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500" data-select-all>
+                            <span>Pilih</span>
+                        </label>
+                        <p class="truncate text-xs text-[#5f6368]" data-result-summary>Memuat email…</p>
+                    </div>
                     <label class="flex items-center gap-2 text-xs text-[#5f6368]">
                         <span>Per halaman</span>
                         <select class="rounded-full border border-[#e4e7ee] bg-white px-2.5 py-1 text-xs text-[#3c4043] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" data-per-page>
@@ -116,7 +130,23 @@ $config = e(json_encode([
                 </div>
             </div>
 
+            <div class="shrink-0 border-b border-slate-100 px-3 dark:border-slate-800" data-category-tabs-wrap>
+                <nav class="category-tabs flex gap-1 overflow-x-auto pb-0.5" data-category-tabs aria-label="Kategori kotak masuk"></nav>
+            </div>
+
             <div data-error class="hidden shrink-0 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"></div>
+
+            <div data-bulk-bar class="hidden shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-100 bg-[#f8fafd] px-3 py-2 dark:border-slate-800 dark:bg-slate-900/60">
+                <span class="mr-1 text-xs font-semibold text-[#1a73e8] dark:text-brand-300" data-selected-count>0 dipilih</span>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs" data-bulk-action="read">Tandai dibaca</button>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs" data-bulk-action="unread">Belum dibaca</button>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs" data-bulk-action="archive" data-bulk-hide-trash>Arsipkan</button>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs" data-bulk-action="spam" data-bulk-hide-trash>Tandai spam</button>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs text-rose-600 dark:text-rose-400" data-bulk-action="trash" data-bulk-hide-trash>Hapus</button>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs" data-bulk-action="untrash" data-bulk-only-trash>Pulihkan</button>
+                <button type="button" class="btn-secondary !px-2.5 !py-1 text-xs text-rose-600 dark:text-rose-400" data-bulk-action="delete" data-bulk-only-trash>Hapus permanen</button>
+                <button type="button" class="btn-ghost !px-2.5 !py-1 text-xs ml-auto" data-bulk-clear>Batal</button>
+            </div>
 
             <div class="inbox-scroll min-h-0 max-h-[60vh] flex-1 overflow-y-auto md:max-h-none" data-list-scroll>
                 <div data-list class="space-y-1 p-2"></div>

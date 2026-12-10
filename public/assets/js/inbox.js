@@ -15,7 +15,7 @@
 
     const state = {
         mode: config.mode || 'inbox',
-        filters: Object.assign({ account_ids: [], folder: 'inbox', q: '' }, config.filters || {}),
+        filters: Object.assign({ account_ids: [], folder: 'inbox', category: 'all', q: '' }, config.filters || {}),
         page: 1,
         perPage: 25,
         messages: [],
@@ -27,6 +27,7 @@
         labelsFor: null,
         counts: null,
         unreadByAccount: null,
+        selected: new Set(),
     };
 
     if (!Array.isArray(state.filters.account_ids)) {
@@ -38,6 +39,8 @@
         folders: app.querySelector('[data-folders]'),
         accountFilters: app.querySelector('[data-account-filters]'),
         allUnread: app.querySelector('[data-all-unread]'),
+        categoryTabsWrap: app.querySelector('[data-category-tabs-wrap]'),
+        categoryTabs: app.querySelector('[data-category-tabs]'),
         list: app.querySelector('[data-list]'),
         listScroll: app.querySelector('[data-list-scroll]'),
         loading: app.querySelector('[data-loading]'),
@@ -45,6 +48,9 @@
         emptyTitle: app.querySelector('[data-empty-title]'),
         emptyText: app.querySelector('[data-empty-text]'),
         error: app.querySelector('[data-error]'),
+        bulkBar: app.querySelector('[data-bulk-bar]'),
+        selectedCount: app.querySelector('[data-selected-count]'),
+        selectAll: app.querySelector('[data-select-all]'),
         summary: app.querySelector('[data-result-summary]'),
         moreWrap: app.querySelector('[data-more-wrap]'),
         more: app.querySelector('[data-more]'),
@@ -69,6 +75,14 @@
     function showError(error) {
         const message = error && error.message ? error.message : 'Permintaan gagal diproses.';
         if (typeof Swal !== 'undefined') {
+            if (error && error.status === 403 && message.indexOf('izin Gmail penuh') >= 0) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Izin Gmail kurang',
+                    html: escapeHtml(message) + '<div class="mt-3"><a class="font-semibold text-[#1a73e8] underline" href="' + base + '/auth-manager">Buka Authentication Manager</a></div>',
+                });
+                return;
+            }
             Swal.fire({ icon: 'error', title: 'Gagal', text: message });
         } else {
             toast('error', message);
@@ -125,6 +139,11 @@
         return folder ? folder.label : key;
     }
 
+    function categoryLabel(key) {
+        const category = (config.categories || []).find(function (item) { return item.key === key; });
+        return category ? category.label : key;
+    }
+
     // Sidebar -----------------------------------------------------------------
     function renderFolders() {
         if (!els.folders) return;
@@ -141,6 +160,11 @@
             button.appendChild(count);
             button.addEventListener('click', function () {
                 state.filters.folder = folder.key;
+                if (folder.key !== 'inbox') {
+                    state.filters.category = 'all';
+                    updateCategoryStyles();
+                }
+                updateCategoryVisibility();
                 state.page = 1;
                 state.filters.q = els.searchInput ? els.searchInput.value.trim() : state.filters.q;
                 updateFolderStyles();
@@ -167,6 +191,52 @@
             button.classList.toggle('dark:hover:bg-slate-800', !active);
             button.classList.toggle('font-semibold', active);
         });
+    }
+
+    function renderCategoryTabs() {
+        if (!els.categoryTabs) return;
+        els.categoryTabs.innerHTML = '';
+
+        (config.categories || []).forEach(function (category) {
+            const button = el('button', 'relative flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-xs font-medium text-[#5f6368] transition hover:bg-[#eef1f6] dark:text-slate-400 dark:hover:bg-slate-800');
+            button.type = 'button';
+            button.dataset.category = category.key;
+            button.appendChild(el('span', '', category.label));
+            if (category.key !== 'all') {
+                const count = el('span', 'rounded-full bg-[#f1f3f4] px-1.5 py-0.5 text-[10px] text-[#5f6368] dark:bg-slate-800 dark:text-slate-400', '0');
+                count.dataset.categoryCount = category.key;
+                button.appendChild(count);
+            }
+            button.addEventListener('click', function () {
+                state.filters.category = category.key;
+                state.page = 1;
+                updateCategoryStyles();
+                syncUrl();
+                loadMessages(true);
+            });
+            els.categoryTabs.appendChild(button);
+        });
+
+        updateCategoryStyles();
+        updateCategoryVisibility();
+    }
+
+    function updateCategoryStyles() {
+        if (!els.categoryTabs) return;
+        els.categoryTabs.querySelectorAll('[data-category]').forEach(function (button) {
+            const active = button.dataset.category === (state.filters.category || 'all');
+            button.classList.toggle('border-[#1a73e8]', active);
+            button.classList.toggle('text-[#1a73e8]', active);
+            button.classList.toggle('dark:border-brand-400', active);
+            button.classList.toggle('dark:text-brand-300', active);
+            button.classList.toggle('font-semibold', active);
+        });
+    }
+
+    function updateCategoryVisibility() {
+        if (!els.categoryTabsWrap) return;
+        const visible = state.mode !== 'search' && state.filters.folder === 'inbox';
+        els.categoryTabsWrap.classList.toggle('hidden', !visible);
     }
 
     function renderAccountFilters() {
@@ -251,6 +321,11 @@
     function updateCounts(counts, unreadByAccount) {
         if (!counts) return;
         Object.keys(counts).forEach(function (key) {
+            if (key.indexOf('category_') === 0) {
+                const categoryNode = app.querySelector('[data-category-count="' + key.slice(9) + '"]');
+                if (categoryNode) categoryNode.textContent = String(counts[key]);
+                return;
+            }
             const node = app.querySelector('[data-folder-count="' + key + '"]');
             if (node) node.textContent = String(counts[key]);
         });
@@ -265,6 +340,76 @@
             const account = accountById(row.account_id);
             if (account) account.unread_count = row.unread;
         });
+    }
+
+    // Selection ---------------------------------------------------------------
+    function messageKey(message) {
+        return String(message.account_id) + ':' + message.gmail_message_id;
+    }
+
+    function selectedItems() {
+        return state.messages
+            .filter(function (message) { return state.selected.has(messageKey(message)); })
+            .map(function (message) {
+                return { account_id: message.account_id, message_id: message.gmail_message_id };
+            });
+    }
+
+    function updateSelectionUI() {
+        const count = state.selected.size;
+        if (els.selectedCount) els.selectedCount.textContent = count + ' dipilih';
+        if (els.bulkBar) {
+            els.bulkBar.classList.toggle('hidden', count === 0);
+            els.bulkBar.classList.toggle('flex', count > 0);
+        }
+
+        const trashMode = state.filters.folder === 'trash';
+        app.querySelectorAll('[data-bulk-hide-trash]').forEach(function (button) {
+            button.classList.toggle('hidden', trashMode);
+        });
+        app.querySelectorAll('[data-bulk-only-trash]').forEach(function (button) {
+            button.classList.toggle('hidden', !trashMode);
+        });
+
+        app.querySelectorAll('[data-select-message]').forEach(function (input) {
+            input.checked = state.selected.has(input.dataset.selectMessage);
+        });
+
+        if (els.selectAll) {
+            const visible = state.messages.length;
+            const selectedVisible = state.messages.filter(function (message) {
+                return state.selected.has(messageKey(message));
+            }).length;
+            els.selectAll.checked = visible > 0 && selectedVisible === visible;
+            els.selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visible;
+        }
+    }
+
+    function clearSelection() {
+        state.selected.clear();
+        updateSelectionUI();
+    }
+
+    function toggleSelection(message, checked) {
+        const key = messageKey(message);
+        if (checked) {
+            state.selected.add(key);
+        } else {
+            state.selected.delete(key);
+        }
+        updateSelectionUI();
+    }
+
+    function selectAllVisible(checked) {
+        state.messages.forEach(function (message) {
+            const key = messageKey(message);
+            if (checked) {
+                state.selected.add(key);
+            } else {
+                state.selected.delete(key);
+            }
+        });
+        updateSelectionUI();
     }
 
     // Message list ------------------------------------------------------------
@@ -297,6 +442,16 @@
         if (message.is_unread) {
             row.classList.add('bg-[#f3f8fe]', 'ring-1', 'ring-[#dbe7fb]', 'dark:bg-brand-500/10', 'dark:ring-brand-500/20');
         }
+
+        const selectWrap = el('label', 'flex shrink-0 cursor-pointer items-center self-center');
+        const select = el('input', 'h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 dark:border-slate-600');
+        select.type = 'checkbox';
+        select.checked = state.selected.has(messageKey(message));
+        select.dataset.selectMessage = messageKey(message);
+        select.setAttribute('aria-label', 'Pilih email');
+        selectWrap.addEventListener('click', function (event) { event.stopPropagation(); });
+        select.addEventListener('change', function () { toggleSelection(message, select.checked); });
+        selectWrap.appendChild(select);
 
         const avatarWrap = el('div', 'relative shrink-0');
         if (message.account && message.account.avatar_url) {
@@ -351,11 +506,24 @@
             toggleStar(message);
         });
 
+        const remove = el('button', 'shrink-0 self-start rounded-md p-1.5 text-slate-300 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400');
+        remove.type = 'button';
+        remove.title = message.folder === 'trash' ? 'Hapus permanen' : 'Hapus';
+        remove.setAttribute('aria-label', remove.title);
+        remove.innerHTML = '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
+        remove.addEventListener('click', function (event) {
+            event.stopPropagation();
+            quickDelete(message);
+        });
+
+        row.appendChild(selectWrap);
         row.appendChild(avatarWrap);
         row.appendChild(main);
         row.appendChild(star);
+        row.appendChild(remove);
         row.addEventListener('click', function () { openMessage(message); });
         row.addEventListener('keydown', function (event) {
+            if (event.target !== row) return;
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 openMessage(message);
@@ -430,6 +598,7 @@
         if (reset) {
             state.page = 1;
             state.messages = [];
+            clearSelection();
             els.list.innerHTML = '';
             if (els.listScroll) els.listScroll.scrollTop = 0;
             hideEmpty();
@@ -443,6 +612,9 @@
 
         const params = new URLSearchParams();
         params.set('folder', state.filters.folder || 'inbox');
+        if (state.filters.folder === 'inbox' && state.filters.category && state.filters.category !== 'all') {
+            params.set('category', state.filters.category);
+        }
         params.set('page', String(state.page));
         params.set('per_page', String(state.perPage));
         if (state.filters.q) params.set('q', state.filters.q);
@@ -457,12 +629,16 @@
             state.counts = data.counts || null;
             state.unreadByAccount = Array.isArray(data.unread_by_account) ? data.unread_by_account : null;
             updateCounts(data.counts, data.unread_by_account);
+            updateSelectionUI();
             setLoading(false);
 
             const shown = state.messages.length;
+            const scope = state.filters.folder === 'inbox' && state.filters.category && state.filters.category !== 'all'
+                ? folderLabel(state.filters.folder) + ' · ' + categoryLabel(state.filters.category)
+                : folderLabel(state.filters.folder);
             els.summary.textContent = data.total === 0
                 ? 'Tidak ada email.'
-                : 'Menampilkan ' + shown + ' dari ' + data.total + ' email · ' + folderLabel(state.filters.folder);
+                : 'Menampilkan ' + shown + ' dari ' + data.total + ' email · ' + scope;
 
             if (data.total === 0) {
                 showEmpty(
@@ -503,6 +679,89 @@
                 state.current.is_starred = message.is_starred;
                 renderDetailActions(state.current);
             }
+            await loadMessages(true);
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    async function confirmAction(title, text, confirmText) {
+        if (typeof Swal === 'undefined') {
+            return window.confirm(title + '\n' + text);
+        }
+
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: title,
+            text: text,
+            showCancelButton: true,
+            confirmButtonText: confirmText || 'Hapus',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+        });
+
+        return result.isConfirmed;
+    }
+
+    async function quickDelete(message) {
+        const permanent = message.folder === 'trash';
+        const ok = await confirmAction(
+            permanent ? 'Hapus permanen?' : 'Hapus email?',
+            permanent
+                ? 'Email akan dihapus permanen dari Gmail dan tidak bisa dipulihkan.'
+                : 'Email akan dipindahkan ke Sampah. Anda masih bisa memulihkannya nanti.',
+            permanent ? 'Hapus permanen' : 'Hapus'
+        );
+        if (!ok) return;
+
+        try {
+            await api('/api/v1/messages/' + message.account_id + '/' + encodeURIComponent(message.gmail_message_id) + '/action', {
+                method: 'POST',
+                body: JSON.stringify({ action: permanent ? 'delete' : 'trash' }),
+            });
+            toast('success', permanent ? 'Email dihapus permanen.' : 'Email dipindahkan ke Sampah.');
+            if (state.current && state.current.gmail_message_id === message.gmail_message_id) {
+                closePanel();
+            }
+            await loadMessages(true);
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    async function runBulk(action) {
+        const items = selectedItems();
+        if (!items.length) return;
+
+        if (action === 'delete') {
+            const ok = await confirmAction(
+                'Hapus ' + items.length + ' email permanen?',
+                'Email akan dihapus permanen dari Gmail dan tidak bisa dipulihkan.',
+                'Hapus permanen'
+            );
+            if (!ok) return;
+        } else if (action === 'trash') {
+            const ok = await confirmAction(
+                'Hapus ' + items.length + ' email?',
+                'Email akan dipindahkan ke Sampah. Anda masih bisa memulihkannya nanti.',
+                'Hapus'
+            );
+            if (!ok) return;
+        }
+
+        try {
+            const result = await api('/api/v1/messages/bulk', {
+                method: 'POST',
+                body: JSON.stringify({ action: action, items: items }),
+            });
+            const failed = Number(result.failed) || 0;
+            const skipped = Number(result.skipped) || 0;
+            let message = result.processed + ' email diproses';
+            if (failed) message += ', ' + failed + ' gagal';
+            if (skipped) message += ', ' + skipped + ' dilewati (maks 100 per aksi)';
+            toast(failed || skipped ? 'warning' : 'success', message + '.');
+            clearSelection();
+            closePanel();
             await loadMessages(true);
         } catch (error) {
             showError(error);
@@ -780,13 +1039,18 @@
             restore.type = 'button';
             restore.addEventListener('click', function () { runAction('untrash'); });
             els.detailActions.appendChild(restore);
+
+            const deleteForever = el('button', 'btn-ghost !px-3 !py-1.5 text-xs text-rose-600 dark:text-rose-400', 'Hapus permanen');
+            deleteForever.type = 'button';
+            deleteForever.addEventListener('click', function () { runAction('delete'); });
+            els.detailActions.appendChild(deleteForever);
         } else {
             const archive = el('button', 'btn-ghost !px-3 !py-1.5 text-xs', message.folder === 'archive' ? 'Pindahkan ke inbox' : 'Arsipkan');
             archive.type = 'button';
             archive.addEventListener('click', function () { runAction(message.folder === 'archive' ? 'move-inbox' : 'archive'); });
             els.detailActions.appendChild(archive);
 
-            const trash = el('button', 'btn-ghost !px-3 !py-1.5 text-xs text-rose-600 dark:text-rose-400', 'Sampah');
+            const trash = el('button', 'btn-ghost !px-3 !py-1.5 text-xs text-rose-600 dark:text-rose-400', 'Hapus');
             trash.type = 'button';
             trash.addEventListener('click', function () { runAction('trash'); });
             els.detailActions.appendChild(trash);
@@ -809,12 +1073,24 @@
         const message = state.current;
         if (!message) return;
 
+        if (action === 'trash' || action === 'delete') {
+            const permanent = action === 'delete';
+            const ok = await confirmAction(
+                permanent ? 'Hapus permanen?' : 'Hapus email?',
+                permanent
+                    ? 'Email akan dihapus permanen dari Gmail dan tidak bisa dipulihkan.'
+                    : 'Email akan dipindahkan ke Sampah. Anda masih bisa memulihkannya nanti.',
+                permanent ? 'Hapus permanen' : 'Hapus'
+            );
+            if (!ok) return;
+        }
+
         try {
             await api('/api/v1/messages/' + message.account_id + '/' + encodeURIComponent(message.gmail_message_id) + '/action', {
                 method: 'POST',
                 body: JSON.stringify({ action: action }),
             });
-            toast('success', 'Aksi email berhasil.');
+            toast('success', action === 'delete' ? 'Email dihapus permanen.' : 'Aksi email berhasil.');
             closePanel();
             await loadMessages(true);
         } catch (error) {
@@ -1033,6 +1309,18 @@
     });
 
     // Toolbar -----------------------------------------------------------------
+    els.selectAll?.addEventListener('change', function () {
+        selectAllVisible(els.selectAll.checked);
+    });
+
+    app.querySelectorAll('[data-bulk-action]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            runBulk(button.dataset.bulkAction);
+        });
+    });
+
+    app.querySelector('[data-bulk-clear]')?.addEventListener('click', clearSelection);
+
     els.searchForm?.addEventListener('submit', function (event) {
         event.preventDefault();
         state.filters.q = els.searchInput.value.trim();
@@ -1084,6 +1372,9 @@
     function syncUrl() {
         const params = new URLSearchParams();
         if (state.filters.folder && state.filters.folder !== 'inbox') params.set('folder', state.filters.folder);
+        if (state.filters.folder === 'inbox' && state.filters.category && state.filters.category !== 'all') {
+            params.set('category', state.filters.category);
+        }
         if (state.filters.q) params.set('q', state.filters.q);
         if (state.filters.account_ids.length) params.set('account_ids', state.filters.account_ids.join(','));
         const query = params.toString();
@@ -1103,6 +1394,7 @@
 
     // Boot --------------------------------------------------------------------
     renderFolders();
+    renderCategoryTabs();
     renderAccountFilters();
     updateAccountStyles();
 

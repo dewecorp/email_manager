@@ -31,6 +31,7 @@ POST /api/v1/auth/login { email, password, csrf }
        redirect_uri=<APP_URL>/oauth/google/callback
        response_type=code
        scope=openid email profile
+             https://mail.google.com/
              https://www.googleapis.com/auth/gmail.modify
              https://www.googleapis.com/auth/gmail.send
        access_type=offline
@@ -65,7 +66,7 @@ Aturan yang dipegang:
 - Tidak pernah meminta password/OTP/cookie Google.
 - Tidak menyimpan access token di frontend, log, atau respons API.
 - `prompt=consent` hanya untuk penambahan akun, agar refresh token diterbitkan; reconnect memakai `prompt=consent` juga bila refresh token hilang.
-- Scope minimal yang dibutuhkan; `gmail.modify` + `gmail.send`.
+- Scope minimal yang dibutuhkan; `mail.google.com` (hapus permanen), `gmail.modify`, `gmail.send`.
 
 ## 3. Siklus Hidup Token Saat Runtime
 

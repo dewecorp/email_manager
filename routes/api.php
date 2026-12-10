@@ -46,6 +46,7 @@ $router->delete('/api/v1/categories/{id}', [CategoryController::class, 'destroy'
 // Messages / inbox
 $router->get('/api/v1/messages', [MessageController::class, 'index'], [AuthMiddleware::class]);
 $router->post('/api/v1/messages/send', [MessageController::class, 'send'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->post('/api/v1/messages/bulk', [MessageController::class, 'bulk'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->post('/api/v1/messages/{accountId}/{messageId}/action', [MessageController::class, 'action'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->post('/api/v1/messages/{accountId}/{messageId}/modify', [MessageController::class, 'modify'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->get('/api/v1/messages/{accountId}/{messageId}', [MessageController::class, 'show'], [AuthMiddleware::class]);

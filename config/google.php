@@ -10,6 +10,9 @@ return [
         'openid',
         'email',
         'profile',
+        // Scope penuh diperlukan untuk hapus permanen (users.messages.delete).
+        // gmail.modify hanya bisa memindahkan email ke Sampah.
+        'https://mail.google.com/',
         'https://www.googleapis.com/auth/gmail.modify',
         'https://www.googleapis.com/auth/gmail.send',
     ],

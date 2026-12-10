@@ -16,7 +16,8 @@ use Throwable;
 
 final class SyncService
 {
-    private const INITIAL_MESSAGE_LIMIT = 500;
+    private const INITIAL_MESSAGE_LIMIT = 800;
+    private const BACKFILL_MESSAGE_LIMIT = 600;
     private const BATCH_SIZE = 40;
     private const SYNC_INTERVAL_MINUTES = 5;
     private const HISTORY_PAGE_LIMIT = 30;
@@ -48,6 +49,7 @@ final class SyncService
         $historyId = $this->startHistory($accountId, (int) $account['user_id'], $type);
         $fetched = 0;
         $deleted = 0;
+        $initial = false;
 
         try {
             $gmail = $this->gmailFactory->forAccount((int) $account['user_id'], $accountId);
@@ -56,6 +58,7 @@ final class SyncService
 
             if ($lastHistoryId === null) {
                 [$newHistoryId, $fetched] = $this->initialSync($gmail, $accountId, (int) $account['user_id']);
+                $initial = true;
             } else {
                 try {
                     [$newHistoryId, $fetched, $deleted] = $this->incrementalSync($gmail, $accountId, (int) $account['user_id'], $lastHistoryId);
@@ -67,7 +70,14 @@ final class SyncService
                     Logger::info('History Gmail kedaluwarsa, fallback full sync', ['account_id' => $accountId]);
                     [$newHistoryId, $fetched] = $this->initialSync($gmail, $accountId, (int) $account['user_id']);
                     $deleted = 0;
+                    $initial = true;
                 }
+            }
+
+            // Manual sync juga mengisi email lama yang belum pernah masuk cache,
+            // terutama folder Terkirim dan Spam yang tidak tercakup history.
+            if (!$initial && $type === 'manual') {
+                $fetched += $this->backfillFolders($gmail, $accountId, (int) $account['user_id']);
             }
 
             $now = date('Y-m-d H:i:s');
@@ -208,15 +218,54 @@ final class SyncService
         $profile = $gmail->users->getProfile('me');
         $startHistoryId = (int) ($profile->getHistoryId() ?? 0);
 
+        // Inbox biasa, Terkirim, dan Spam dipisah agar email lama di folder
+        // tersebut tetap masuk walau kotak masuk punya ribuan pesan.
+        $ids = [];
+        foreach ([
+            ['in:anywhere newer_than:1y', self::INITIAL_MESSAGE_LIMIT],
+            ['in:sent', self::BACKFILL_MESSAGE_LIMIT],
+            ['in:spam', self::BACKFILL_MESSAGE_LIMIT],
+        ] as [$query, $limit]) {
+            foreach ($this->collectIds($gmail, $query, $limit) as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        $fetched = $this->syncMessages($gmail, $accountId, $userId, array_keys($ids));
+
+        return [$startHistoryId > 0 ? $startHistoryId : null, $fetched];
+    }
+
+    private function backfillFolders(Gmail $gmail, int $accountId, int $userId): int
+    {
+        $ids = [];
+        foreach (['in:sent', 'in:spam'] as $query) {
+            foreach ($this->collectIds($gmail, $query, self::BACKFILL_MESSAGE_LIMIT) as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        $missing = $this->cache->missingIds($accountId, array_keys($ids));
+
+        return $missing === [] ? 0 : $this->syncMessages($gmail, $accountId, $userId, $missing);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function collectIds(Gmail $gmail, string $query, int $limit): array
+    {
         $ids = [];
         $pageToken = null;
         $pages = 0;
+        $maxPages = max(1, (int) ceil($limit / 100));
 
         do {
             $response = $gmail->users_messages->listUsersMessages('me', [
-                'q' => 'newer_than:90d',
+                'q' => $query,
                 'maxResults' => 100,
                 'pageToken' => $pageToken,
+                'includeSpamTrash' => true,
             ]);
 
             foreach ((array) $response->getMessages() as $message) {
@@ -228,12 +277,9 @@ final class SyncService
 
             $pageToken = $response->getNextPageToken();
             $pages++;
-        } while ($pageToken !== null && count($ids) < self::INITIAL_MESSAGE_LIMIT && $pages < 10);
+        } while ($pageToken !== null && count($ids) < $limit && $pages < $maxPages);
 
-        $ids = array_slice(array_keys($ids), 0, self::INITIAL_MESSAGE_LIMIT);
-        $fetched = $this->syncMessages($gmail, $accountId, $userId, $ids);
-
-        return [$startHistoryId > 0 ? $startHistoryId : null, $fetched];
+        return array_slice(array_keys($ids), 0, max(1, $limit));
     }
 
     /**

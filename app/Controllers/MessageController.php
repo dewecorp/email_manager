@@ -18,12 +18,13 @@ final class MessageController extends Controller
 
     public function index(Request $request): Response
     {
-        [$accountIds, $folder, $q, $page, $perPage] = $this->listFilters($request);
+        [$accountIds, $folder, $category, $q, $page, $perPage] = $this->listFilters($request);
 
         try {
             $result = $this->messages->listForUser((int) auth_user()['id'], [
                 'account_ids' => $accountIds,
                 'folder' => $folder,
+                'category' => $category,
                 'q' => $q,
                 'page' => $page,
                 'per_page' => $perPage,
@@ -65,8 +66,7 @@ final class MessageController extends Controller
     }
 
     public function modify(Request $request, string $accountId, string $messageId): Response
-    {
-        $add = $request->input('add_label_ids', []);
+    {        $add = $request->input('add_label_ids', []);
         $remove = $request->input('remove_label_ids', []);
 
         try {
@@ -82,6 +82,24 @@ final class MessageController extends Controller
         }
 
         return $this->ok(['message' => $message]);
+    }
+
+    public function bulk(Request $request): Response
+    {
+        $action = (string) $request->input('action', '');
+        $items = $request->input('items', []);
+
+        if (!is_array($items) || $items === []) {
+            return $this->fail('bulk_empty', 'Tidak ada email yang dipilih.', 422);
+        }
+
+        try {
+            $result = $this->messages->bulkAction((int) auth_user()['id'], $items, $action);
+        } catch (GmailException $e) {
+            return $this->fail('bulk_failed', $e->getMessage(), $e->httpStatus);
+        }
+
+        return $this->ok($result);
     }
 
     public function send(Request $request): Response
@@ -124,7 +142,7 @@ final class MessageController extends Controller
     }
 
     /**
-     * @return array{0: array<int, int>, 1: string, 2: string, 3: int, 4: int}
+     * @return array{0: array<int, int>, 1: string, 2: string, 3: string, 4: int, 5: int}
      */
     private function listFilters(Request $request): array
     {
@@ -135,10 +153,14 @@ final class MessageController extends Controller
         $accountIds = array_values(array_unique(array_filter(array_map('intval', (array) $accountIds))));
 
         $folder = (string) $request->query('folder', 'inbox');
+        $category = (string) $request->query('category', 'all');
+        if (!in_array($category, ['all', 'primary', 'social', 'promotions', 'updates', 'forums'], true)) {
+            $category = 'all';
+        }
         $q = mb_substr(trim((string) $request->query('q', '')), 0, 200);
         $page = max(1, (int) $request->query('page', 1));
         $perPage = (int) $request->query('per_page', 25);
 
-        return [$accountIds, $folder, $q, $page, $perPage];
+        return [$accountIds, $folder, $category, $q, $page, $perPage];
     }
 }
