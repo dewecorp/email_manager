@@ -37,12 +37,13 @@ powershell -ExecutionPolicy Bypass -File tests\phase2.ps1     # Fase 2 (tanpa kr
 php tests\phase2.php                                          # kriptografi + state OAuth
 powershell -ExecutionPolicy Bypass -File tests\phase3.ps1     # Fase 3 (inbox, sync, label)
 php tests\phase3.php                                          # MIME, sanitizer, cache, ownership
+php tests\phase7.php                                          # Drive mapper, cache, filter, breadcrumb
 ```
 
 ## Google OAuth (Fase 2)
 
 1. Google Cloud Console → buat project → aktifkan **Gmail API**.
-2. OAuth consent screen → External → tambahkan scope `mail.google.com`, `gmail.modify`, `gmail.send`, `openid`, `email`, `profile` → tambahkan test user.
+2. OAuth consent screen → External → tambahkan scope `mail.google.com`, `gmail.modify`, `gmail.send`, `https://www.googleapis.com/auth/drive`, `openid`, `email`, `profile` → tambahkan test user.
 3. Credentials → OAuth client ID → **Web application**.
 4. Authorized redirect URI: `http://127.0.0.1:8123/oauth/google/callback` (samakan dengan `GOOGLE_REDIRECT_URI`).
 5. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` di `.env`.
@@ -88,9 +89,35 @@ Jalankan periodik lewat cron/Task Scheduler:
 ```bash
 php bin/worker.php --limit=20        # sinkron akun yang jatuh tempo
 php bin/worker.php --account=5       # paksa satu akun
+php bin/drive-sync.php               # sinkron semua akun Google Drive
+php bin/drive-sync.php --account=5   # paksa satu akun Drive
+php bin/drive-sync.php --full        # full sync, abaikan page token
 ```
 
 Sync pertama mengambil maksimum 500 pesan terbaru (90 hari) lalu memakai History API secara incremental. Lock `GET_LOCK` per akun mencegah proses tumpang tindih; error kuota/`invalid_grant` dicatat tanpa menghapus data akun.
+
+## Google Drive Manager
+
+Halaman `/drive` mengelola banyak Google Drive dalam satu tampilan. Yang disimpan hanya metadata + link; isi file tetap di Google Drive.
+
+| Bagian | Lokasi |
+|---|---|
+| Cache metadata file/folder | `database/migrations/006_drive_manager.sql`, `008_drive_public_status.sql`, `009_drive_folder_sync.sql`, `app/Services/Drive/DriveCache.php` |
+| Mapping Drive → cache | `app/Services/Drive/DriveFileMapper.php` |
+| Full + delta sync (`changes.list`) | `app/Services/Drive/DriveSyncService.php`, `bin/drive-sync.php` |
+| Browse, upload, download, rename, move, share, copy antar akun | `app/Services/Drive/DriveService.php` |
+| Halaman Drive + UI | `resources/views/drive/index.php`, `public/assets/js/drive.js` |
+| API | `routes/api.php`, `app/Controllers/DriveController.php` |
+
+Fitur: tampilan per akun dan semua akun, folder breadcrumb, pencarian cache, filter Dibagikan/Berbintang/Terbaru/Sampah, upload (maks 50 MB/file), download streaming, pratinjau gambar/PDF/Docs/Sheet/Slides, link publik, rename, move, copy antar akun, hapus ke Sampah, pulihkan, hapus permanen, aksi massal maks 100 item, dan kuota per akun.
+
+Interaksi ala Google Drive: klik dua kali untuk membuka folder atau pratinjau file, klik kanan untuk menu konteks (buka, ganti nama, bagikan, salin link, pindahkan, bintangi, copy ke akun lain, buka di Drive, info, sampah), tombol salin link per baris, serta badge **Publik** pada item yang bisa diakses siapa pun lewat link. Status publik disimpan di `drive_files.is_public`/`public_role` dan bisa diubah/dihentikan langsung dari menu.
+
+Pratinjau: gambar, video, audio, PDF, teks/JSON/CSV, dan Google Docs/Sheets/Slides tampil langsung di modal. File Office (docx/xlsx/pptx) dan tipe lain memakai iframe Google Drive preview. Media diambil lewat endpoint `/preview` (tanpa `Content-Disposition`), di-`fetch` lalu diubah jadi `blob:` URL, jadi tidak ditangkap download manager (IDM). Tombol **Download** tetap memakai `/download` dengan `Content-Disposition: attachment`.
+
+Isi folder yang dibagikan orang lain tidak ikut pada listing global, jadi folder di-hydrate langsung dari Drive saat dibuka (`drive_folder_sync`, cache 5 menit).
+
+Scope `https://www.googleapis.com/auth/drive` adalah restricted scope. Setelah menambah scope, buka `/auth-manager` → **Reconnect** tiap akun → setujui akses Drive. Tanpa reconnect, halaman Drive menampilkan tombol Reconnect dan API mengembalikan `needs_reauth`.
 
 ## Fase Berikutnya
 

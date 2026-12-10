@@ -78,7 +78,7 @@ Buka `http://127.0.0.1:8123` → login dengan `ADMIN_EMAIL` / `ADMIN_PASSWORD` d
 
 Lihat `docs/03-auth-oauth.md` bagian 7. Ringkas:
 
-1. Aktifkan Gmail API di Google Cloud Console.
+1. Aktifkan **Gmail API** dan **Google Drive API** di Google Cloud Console (APIs & Services → Library). Tanpa Drive API, sinkronisasi Drive gagal `403 accessNotConfigured`.
 2. Buat OAuth client ID tipe **Web application**.
 3. Authorized redirect URI: `http://127.0.0.1:8123/oauth/google/callback` untuk lokal.
 4. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` di `.env`.

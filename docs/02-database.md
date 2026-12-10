@@ -264,3 +264,12 @@ CREATE TABLE rate_limits (
 
 - Kategori sistem per pengguna: Pribadi, Pekerjaan, Madrasah, Administrasi, Cadangan.
 - Pengaturan default: `theme=light`, `language=id`, `sync_interval=5`, `notify_new_mail=true`, `per_page=50`, `session_idle_minutes=120`, `backup_include_credentials=true`.
+
+## Tabel Drive Manager (migrasi `006_drive_manager.sql`)
+
+- `drive_files` - cache metadata file/folder: `file_id`, `parent_id`, `name`, `mime_type`, `size`, `is_folder`, `is_trashed`, `is_starred`, `is_shared`, `is_public`, `public_role`, `shared_with_me`, `owner_email`, `modified_time`, `web_view_link`, `thumbnail_link`, `cached_at`. Unique `(google_account_id, file_id)`. `is_public`/`public_role` diisi dari permission `type=anyone` (migrasi `008_drive_public_status.sql`).
+- `drive_sync_state` - `page_token` untuk `changes.list`, `root_folder_id` (ID folder root asli akun, dipetakan ke alias `root`), `last_sync_at`, `last_error`, `files_cached`.
+- `drive_quota` - `limit_bytes`, `usage_bytes`, `usage_in_drive`, `usage_in_trash`, `refreshed_at`.
+- `drive_folder_sync` - `(google_account_id, folder_id, synced_at)`, penanda hydrate isi folder langsung dari Drive (migrasi `009_drive_folder_sync.sql`).
+
+Isi file tidak pernah disimpan; hanya metadata + link. Sinkronisasi pertama memakai `files.list` (non-trashed dan trashed), lalu incremental memakai `changes.getStartPageToken` + `changes.list`.

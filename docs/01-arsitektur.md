@@ -163,6 +163,6 @@ GET    /api/v1/audit-logs
 
 1. **DB desktop**: MySQL portable lokal (disarankan, konsisten) vs SQLite (lebih ringan, perlu abstraksi query).
 2. **Google OAuth client**: tipe *Web application* untuk web+desktop (disarankan) vs client terpisah per platform.
-3. **Scope**: `mail.google.com`, `gmail.modify`, `gmail.send`, `openid`, `email`, `profile` — butuh verifikasi Google untuk produksi publik (restricted scopes). Mode testing dibatasi 100 user test.
+3. **Scope**: `mail.google.com`, `gmail.modify`, `gmail.send`, `drive`, `openid`, `email`, `profile` — butuh verifikasi Google untuk produksi publik (restricted scopes). Mode testing dibatasi 100 user test.
 4. **Backup default**: sertakan kredensial terenkripsi (disarankan) dengan opsi "tanpa kredensial".
 5. **Retensi cache email**: metadata saja + TTL 30 hari (disarankan) vs simpan isi penuh.

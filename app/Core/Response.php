@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use Closure;
+
 final class Response
 {
     /** @param array<string, string> $headers */
@@ -11,6 +13,7 @@ final class Response
         private readonly string $body = '',
         private readonly int $status = 200,
         private readonly array $headers = [],
+        private readonly ?Closure $stream = null,
     ) {
     }
 
@@ -43,6 +46,17 @@ final class Response
         return new self('', 204);
     }
 
+    /**
+     * Stream a large body (mis. file Drive) tanpa menampung seluruh isi di memori.
+     *
+     * @param callable(): void $writer
+     * @param array<string, string> $headers
+     */
+    public static function stream(callable $writer, int $status = 200, array $headers = []): self
+    {
+        return new self('', $status, $headers, Closure::fromCallable($writer));
+    }
+
     public function status(): int
     {
         return $this->status;
@@ -61,7 +75,7 @@ final class Response
 
     public function withHeader(string $name, string $value): self
     {
-        return new self($this->body, $this->status, array_merge($this->headers, [$name => $value]));
+        return new self($this->body, $this->status, array_merge($this->headers, [$name => $value]), $this->stream);
     }
 
     public function send(): void
@@ -70,6 +84,12 @@ final class Response
 
         foreach ($this->headers as $name => $value) {
             header($name . ': ' . $value, true);
+        }
+
+        if ($this->stream instanceof Closure) {
+            ($this->stream)();
+
+            return;
         }
 
         echo $this->body;

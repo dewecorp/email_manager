@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\AuthManagerController;
 use App\Controllers\BackupController;
 use App\Controllers\DashboardController;
+use App\Controllers\DrivePageController;
 use App\Controllers\InboxController;
 use App\Controllers\OAuthController;
 use App\Controllers\SearchController;
@@ -25,6 +26,7 @@ $router->get('/', static fn () => Response::redirect(url('/dashboard')), [AuthMi
 
 $router->get('/dashboard', [DashboardController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/inbox', [InboxController::class, 'index'], [AuthMiddleware::class]);
+$router->get('/drive', [DrivePageController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/search', [SearchController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/sync', [SyncPageController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/accounts', [AccountController::class, 'index'], [AuthMiddleware::class]);

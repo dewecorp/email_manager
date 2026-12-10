@@ -8,6 +8,7 @@ $appName = (string) config('app.name', 'Email Manager');
 $navigation = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard', 'href' => url('/dashboard')],
     ['key' => 'inbox', 'label' => 'Unified Inbox', 'icon' => 'inbox', 'href' => url('/inbox')],
+    ['key' => 'drive', 'label' => 'Google Drive', 'icon' => 'folder', 'href' => url('/drive')],
     ['key' => 'accounts', 'label' => 'Akun Google', 'icon' => 'users', 'href' => url('/accounts')],
     ['key' => 'auth-manager', 'label' => 'Authentication', 'icon' => 'shield', 'href' => url('/auth-manager')],
     ['key' => 'sync', 'label' => 'Sinkronisasi', 'icon' => 'sync', 'href' => url('/sync')],

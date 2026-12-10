@@ -34,6 +34,7 @@ POST /api/v1/auth/login { email, password, csrf }
              https://mail.google.com/
              https://www.googleapis.com/auth/gmail.modify
              https://www.googleapis.com/auth/gmail.send
+             https://www.googleapis.com/auth/drive
        access_type=offline
        prompt=consent            (hanya saat menambah akun baru)
        include_granted_scopes=true
@@ -66,7 +67,7 @@ Aturan yang dipegang:
 - Tidak pernah meminta password/OTP/cookie Google.
 - Tidak menyimpan access token di frontend, log, atau respons API.
 - `prompt=consent` hanya untuk penambahan akun, agar refresh token diterbitkan; reconnect memakai `prompt=consent` juga bila refresh token hilang.
-- Scope minimal yang dibutuhkan; `mail.google.com` (hapus permanen), `gmail.modify`, `gmail.send`.
+- Scope minimal yang dibutuhkan; `mail.google.com` (hapus permanen), `gmail.modify`, `gmail.send`, `drive` (Drive manager).
 
 ## 3. Siklus Hidup Token Saat Runtime
 

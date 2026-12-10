@@ -6,6 +6,7 @@ use App\Controllers\AccountController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\BackupController;
+use App\Controllers\DriveController;
 use App\Controllers\HealthController;
 use App\Controllers\LabelController;
 use App\Controllers\MessageController;
@@ -52,9 +53,22 @@ $router->post('/api/v1/messages/{accountId}/{messageId}/modify', [MessageControl
 $router->get('/api/v1/messages/{accountId}/{messageId}', [MessageController::class, 'show'], [AuthMiddleware::class]);
 $router->get('/api/v1/attachments/{accountId}/{messageId}/{attachmentId}', [MessageController::class, 'attachment'], [AuthMiddleware::class]);
 
+// Drive manager
+$router->get('/api/v1/drive/overview', [DriveController::class, 'overview'], [AuthMiddleware::class]);
+$router->get('/api/v1/drive/files', [DriveController::class, 'index'], [AuthMiddleware::class]);
+$router->post('/api/v1/drive/sync', [DriveController::class, 'sync'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->post('/api/v1/drive/folders', [DriveController::class, 'folder'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->post('/api/v1/drive/upload', [DriveController::class, 'upload'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->post('/api/v1/drive/bulk', [DriveController::class, 'bulk'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->get('/api/v1/drive/files/{accountId}/{fileId}/download', [DriveController::class, 'download'], [AuthMiddleware::class]);
+$router->get('/api/v1/drive/files/{accountId}/{fileId}/preview', [DriveController::class, 'preview'], [AuthMiddleware::class]);
+$router->get('/api/v1/drive/files/{accountId}/{fileId}', [DriveController::class, 'show'], [AuthMiddleware::class]);
+$router->post('/api/v1/drive/files/{accountId}/{fileId}/copy', [DriveController::class, 'copy'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->post('/api/v1/drive/files/{accountId}/{fileId}/action', [DriveController::class, 'action'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->get('/api/v1/drive/accounts/{accountId}/quota', [DriveController::class, 'quota'], [AuthMiddleware::class]);
+
 // Labels
-$router->get('/api/v1/labels/{accountId}', [LabelController::class, 'index'], [AuthMiddleware::class]);
-$router->post('/api/v1/labels/{accountId}', [LabelController::class, 'store'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->get('/api/v1/labels/{accountId}', [LabelController::class, 'index'], [AuthMiddleware::class]);$router->post('/api/v1/labels/{accountId}', [LabelController::class, 'store'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->patch('/api/v1/labels/{accountId}/{labelId}', [LabelController::class, 'update'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->delete('/api/v1/labels/{accountId}/{labelId}', [LabelController::class, 'destroy'], [AuthMiddleware::class, CsrfMiddleware::class]);
 

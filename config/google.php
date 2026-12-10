@@ -15,5 +15,7 @@ return [
         'https://mail.google.com/',
         'https://www.googleapis.com/auth/gmail.modify',
         'https://www.googleapis.com/auth/gmail.send',
+        // Drive manager: akses penuh semua file Drive akun ini.
+        'https://www.googleapis.com/auth/drive',
     ],
 ];
