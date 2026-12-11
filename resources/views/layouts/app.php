@@ -23,6 +23,7 @@ $navigation = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <meta name="app-url" content="<?= e(url('/')) ?>">
+    <meta name="session-timeout" content="<?= (int) config('security.session.lifetime', 120) ?>">
     <title><?= e($pageTitle ?? 'Dashboard') ?> · <?= e($appName) ?></title>
     <link rel="icon" href="<?= e(asset('assets/images/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(asset('assets/css/app.css')) ?>">

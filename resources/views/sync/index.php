@@ -122,7 +122,7 @@ $statusMeta = [
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div>
             <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Riwayat sinkronisasi</h3>
-            <p class="text-xs text-slate-500">30 aktivitas terakhir.</p>
+            <p class="text-xs text-slate-500">100 aktivitas terakhir, otomatis dihapus setelah 24 jam.</p>
         </div>
         <button type="button" class="btn-ghost !px-2.5 !py-1.5 text-xs" data-refresh>Refresh</button>
     </div>
@@ -130,9 +130,9 @@ $statusMeta = [
     <?php if ($history === []): ?>
         <div class="p-5 text-sm text-slate-500">Belum ada riwayat sinkronisasi.</div>
     <?php else: ?>
-        <div class="overflow-x-auto">
+        <div class="scroll-panel">
             <table class="w-full text-sm">
-                <thead class="table-head">
+                <thead class="table-head sticky-head">
                     <tr>
                         <th class="px-5 py-3 font-semibold">Waktu</th>
                         <th class="px-5 py-3 font-semibold">Akun</th>

@@ -126,6 +126,40 @@
         button.addEventListener('click', function () { doLogout(true); });
     });
 
+    // Keluar otomatis setelah tidak ada aktivitas (default 2 jam).
+    const idleMinutes = parseInt(meta('session-timeout'), 10);
+    if (idleMinutes > 0) {
+        const limitMs = idleMinutes * 60 * 1000;
+        let lastActivity = Date.now();
+        let loggingOut = false;
+
+        ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function (name) {
+            window.addEventListener(name, function () { lastActivity = Date.now(); }, { passive: true });
+        });
+
+        function checkIdle() {
+            if (loggingOut || Date.now() - lastActivity < limitMs) {
+                return;
+            }
+
+            loggingOut = true;
+
+            api('/api/v1/auth/logout', { method: 'POST' })
+                .catch(function () {})
+                .then(function () {
+                    window.location.href = base + '/login?expired=1';
+                });
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                checkIdle();
+            }
+        });
+
+        window.setInterval(checkIdle, 30000);
+    }
+
     // Application update
     document.querySelectorAll('[data-action="app-update"]').forEach(function (button) {
         button.addEventListener('click', async function (event) {

@@ -5,6 +5,9 @@
 </div>
 
 <div class="card card-pad">
+    <p id="session-expired" class="mb-4 hidden rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+        Sesi berakhir karena tidak ada aktivitas selama 2 jam. Silakan masuk kembali.
+    </p>
     <form id="login-form" class="space-y-4" novalidate>
         <div>
             <label for="email" class="label">Email</label>
@@ -29,3 +32,16 @@
 <p class="mt-6 text-center text-xs text-slate-400">
     Kredensial Google tidak pernah diminta di sini. Akun Gmail dihubungkan melalui OAuth resmi.
 </p>
+
+<script nonce="<?= e(csp_nonce()) ?>">
+    (function () {
+        if (!new URLSearchParams(window.location.search).has('expired')) {
+            return;
+        }
+
+        var notice = document.getElementById('session-expired');
+        if (notice) {
+            notice.classList.remove('hidden');
+        }
+    })();
+</script>

@@ -137,6 +137,13 @@
     .table-head {
         @apply border-b border-[#e2ebfa] bg-transparent text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7b8aa3] dark:border-slate-800 dark:text-slate-400;
     }
+    /* Panel riwayat: tetap ringkas walau data banyak, header ikut menempel. */
+    .scroll-panel {
+        @apply max-h-[26rem] overflow-auto overscroll-contain;
+    }
+    .sticky-head {
+        @apply sticky top-0 z-10 bg-white/95 backdrop-blur-sm dark:bg-slate-900/95;
+    }
     .empty-state {
         @apply flex flex-col items-center justify-center rounded-[20px] border border-dashed border-[#c8d9f2] bg-white/60 px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-900/40;
     }

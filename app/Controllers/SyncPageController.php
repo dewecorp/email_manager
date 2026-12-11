@@ -26,7 +26,7 @@ final class SyncPageController extends Controller
             'pageTitle' => 'Sinkronisasi',
             'activeNav' => 'sync',
             'accounts' => $this->accounts->listForUser($userId),
-            'history' => $this->sync->historyForUser($userId, 30),
+            'history' => $this->sync->historyForUser($userId, 100),
             'latest' => $this->sync->latestForUser($userId),
             'pageScripts' => ['assets/js/sync.js'],
         ]);

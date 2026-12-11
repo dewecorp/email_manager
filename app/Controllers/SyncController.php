@@ -66,7 +66,7 @@ final class SyncController extends Controller
 
     public function history(Request $request): Response
     {
-        $limit = (int) $request->query('limit', 50);
+        $limit = (int) $request->query('limit', 100);
 
         return $this->ok([
             'history' => $this->sync->historyForUser((int) auth_user()['id'], $limit),

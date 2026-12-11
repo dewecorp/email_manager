@@ -22,6 +22,9 @@ final class SyncService
     private const SYNC_INTERVAL_MINUTES = 5;
     private const HISTORY_PAGE_LIMIT = 30;
 
+    /** Riwayat sinkronisasi lebih lama dari ini dihapus otomatis. */
+    private const HISTORY_TTL_HOURS = 24;
+
     public function __construct(
         private readonly GmailServiceFactory $gmailFactory,
         private readonly MessageCache $cache,
@@ -180,6 +183,8 @@ final class SyncService
     /** @return array<int, array<string, mixed>> */
     public function historyForUser(int $userId, int $limit = 50): array
     {
+        $this->pruneHistory($userId);
+
         $stmt = Database::connection()->prepare(
             'SELECT sh.*, ga.email AS account_email
              FROM sync_history sh
@@ -208,6 +213,27 @@ final class SyncService
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $row ?: null;
+    }
+
+    /**
+     * Hapus riwayat sinkronisasi yang lebih tua dari masa simpan.
+     *
+     * @param int|null $userId Batasi ke satu pengguna; null untuk semua pengguna.
+     */
+    public function pruneHistory(?int $userId = null): int
+    {
+        $sql = 'DELETE FROM sync_history WHERE started_at < (NOW() - INTERVAL ' . self::HISTORY_TTL_HOURS . ' HOUR)';
+        $params = [];
+
+        if ($userId !== null) {
+            $sql .= ' AND user_id = ?';
+            $params[] = $userId;
+        }
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->rowCount();
     }
 
     /**
@@ -464,6 +490,8 @@ final class SyncService
     private function startHistory(int $accountId, int $userId, string $type): int
     {
         $type = in_array($type, ['initial', 'incremental', 'manual', 'scheduled'], true) ? $type : 'manual';
+
+        $this->pruneHistory($userId);
 
         Database::connection()->prepare(
             'INSERT INTO sync_history (google_account_id, user_id, type, status, started_at)
