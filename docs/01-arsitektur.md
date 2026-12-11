@@ -4,18 +4,18 @@ Status: DRAFT — menunggu persetujuan.
 
 ## 1. Ringkasan
 
-Satu codebase PHP 8.4 (native, MVC sederhana) melayani dua bentuk distribusi:
+Satu codebase PHP 8.2 (native, MVC sederhana) melayani dua bentuk distribusi:
 
 | Bentuk | Frontend | Backend | Database |
 |---|---|---|---|
 | Web | Browser (PWA) | Apache/Nginx + PHP-FPM | MySQL 8.x |
-| Desktop Windows | Tauri WebView2 (memuat UI yang sama) | PHP 8.4 sidecar (built-in server, port lokal acak) | MySQL 8.x lokal (portable) |
+| Desktop Windows | Tauri WebView2 (memuat UI yang sama) | PHP 8.2 sidecar (built-in server, port lokal acak) | MySQL 8.x lokal (portable) |
 
 Prinsip: **satu API, satu skema DB, satu logika OAuth**. Desktop tidak punya implementasi OAuth/API terpisah.
 
 ## 2. Stack & Dependency
 
-- PHP `>=8.4`, strict types, PSR-4 autoload via Composer.
+- PHP `>=8.2`, strict types, PSR-4 autoload via Composer.
 - `google/apiclient:^2.18` — OAuth + Gmail API.
 - `vlucas/phpdotenv:^5.6` — konfigurasi `.env`.
 - Tanpa framework; router + DI container kecil buatan sendiri.

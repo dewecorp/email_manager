@@ -47,6 +47,12 @@ final class ErrorHandler
             if (!(error_reporting() & $severity)) {
                 return false;
             }
+
+            // Deprecation tidak boleh mematikan request (mis. curl_close di PHP 8.5).
+            if (($severity & (E_DEPRECATED | E_USER_DEPRECATED)) !== 0) {
+                return false;
+            }
+
             throw new \ErrorException($message, 0, $severity, $file, $line);
         });
     }

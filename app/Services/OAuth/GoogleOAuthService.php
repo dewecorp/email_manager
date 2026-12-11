@@ -187,7 +187,6 @@ final class GoogleOAuthService
         $response = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
 
         if ($response === false) {
             Logger::error('Google HTTP error', ['url' => parse_url($url, PHP_URL_HOST), 'error' => $error]);

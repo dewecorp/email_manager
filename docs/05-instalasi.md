@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-- PHP 8.4+ dengan ekstensi: `curl, json, mbstring, openssl, pdo_mysql, sodium, zip, intl, fileinfo`
+- PHP 8.2+ dengan ekstensi: `curl, json, mbstring, openssl, pdo_mysql, sodium, zip, intl, fileinfo`
 - Composer 2.x
 - MySQL 8.x (Laragon)
 - Node.js 20+ (hanya untuk build aset)
@@ -38,6 +38,22 @@ Buka `http://localhost/email_manager` → login dengan `ADMIN_EMAIL` / `ADMIN_PA
 - `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE=true`, `APP_URL=https://domain`.
 - Pastikan `storage/`, `app/`, `config/`, `.env` tidak dapat diakses dari web.
 - Aktifkan HTTPS. `GOOGLE_REDIRECT_URIhttps://domain/oauth/google/callback` harus terdaftar di Google Cloud Console.
+
+### cPanel / shared hosting
+
+Domain menampilkan halaman default cPanel karena document root tidak punya file index.
+Proyek sudah menyertakan `index.php` di root sebagai front controller cadangan.
+
+1. Unggah **seluruh isi proyek** ke `public_html` (termasuk file tersembunyi `.htaccess` dan `.env`).
+   Di cPanel File Manager aktifkan **Settings → Show Hidden Files (dotfiles)** sebelum upload.
+2. Set `APP_URL=https://domain` (tanpa subfolder) lalu sesuaikan `DB_*`, `APP_KEY`, `ADMIN_*`, `GOOGLE_*`.
+3. Idealnya ubah **Document Root** domain ke `public_html/public` (cPanel → Domains).
+   Jika tidak bisa diubah, `index.php` di root otomatis meneruskan request ke `public/index.php`.
+4. Jalankan `php bin/migrate.php` dan `php bin/seed.php` lewat Terminal cPanel atau cron sekali jalan.
+
+> Peringatan keamanan: bila `.htaccess` root tidak ikut terunggah, file `.env`, `storage/`, dan `app/`
+> bisa diakses langsung dari browser. Pastikan `.htaccess` ada, atau pindahkan proyek ke luar
+> `public_html` dan arahkan Document Root ke folder `public/`.
 
 ## Perintah
 

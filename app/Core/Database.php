@@ -34,7 +34,16 @@ final class Database
                 PDO::ATTR_STRINGIFY_FETCHES => false,
             ]);
         } catch (PDOException $e) {
-            throw new PDOException('Koneksi database gagal: ' . $e->getMessage(), (int) $e->getCode(), $e);
+            $message = $e->getMessage();
+
+            if (str_contains(strtolower($message), 'could not find driver')) {
+                $available = implode(', ', PDO::getAvailableDrivers());
+                $message .= ' Ekstensi PHP pdo_mysql belum aktif di server ini'
+                    . ($available !== '' ? ' (driver tersedia: ' . $available . ')' : '')
+                    . '. Aktifkan ekstensi pdo_mysql pada konfigurasi PHP hosting.';
+            }
+
+            throw new PDOException('Koneksi database gagal: ' . $message, (int) $e->getCode(), $e);
         }
 
         return self::$connection;

@@ -242,7 +242,6 @@ final class UpdateService
             $ok = curl_exec($curl);
             $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
             $error = curl_error($curl);
-            curl_close($curl);
 
             if ($ok === false || $status !== 200) {
                 throw new RuntimeException(
