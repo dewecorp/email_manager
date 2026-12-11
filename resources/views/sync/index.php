@@ -118,6 +118,24 @@ $statusMeta = [
     <?php endif; ?>
 </div>
 
+<!-- sync-history-scroll:v3 -->
+<style nonce="<?= e(csp_nonce()) ?>">
+    .sync-history-scroll {
+        max-height: 26rem;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+    .sync-history-scroll thead th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background-color: #ffffff;
+    }
+    .dark .sync-history-scroll thead th {
+        background-color: #0f172a;
+    }
+</style>
+
 <div class="card overflow-hidden">
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div>
@@ -130,7 +148,7 @@ $statusMeta = [
     <?php if ($history === []): ?>
         <div class="p-5 text-sm text-slate-500">Belum ada riwayat sinkronisasi.</div>
     <?php else: ?>
-        <div class="scroll-panel">
+        <div class="scroll-panel" style="max-height: 26rem; overflow: auto; overscroll-behavior: contain;">
             <table class="w-full text-sm">
                 <thead class="table-head sticky-head">
                     <tr>

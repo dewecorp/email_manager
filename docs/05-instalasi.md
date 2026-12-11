@@ -64,6 +64,11 @@ Proyek sudah menyertakan `index.php` di root sebagai front controller cadangan.
 | `npm run build` | Build Tailwind + salin SweetAlert2 |
 | `npm run dev:css` | Watch CSS saat mengembangkan UI |
 
+> `public/assets/css/app.css` adalah hasil build dan **wajib ikut di-commit**.
+> Tanpa file itu (mis. zip dari repo tanpa build), UI tampil tanpa style/scroll.
+> `public/assets/vendor/` tetap tidak di-commit; di hosting jalankan `npm run build`
+> atau unggah hasilnya sekali.
+
 ## Struktur Saat Ini
 
 - `app/Core` — router, request/response, container, config, view, logger.
