@@ -28,7 +28,7 @@ try {
     );
 
     $pdo->exec(sprintf(
-        'CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci',
+        'CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',
         str_replace('`', '', $database),
     ));
     $pdo->exec(sprintf('USE `%s`', str_replace('`', '', $database)));

@@ -57,10 +57,53 @@ final class MessageController extends Controller
                 'message_id' => $messageId,
                 'error' => $e->getMessage(),
             ]);
+
+            if ((bool) config('app.debug', false)) {
+                return $this->fail('message_failed', 'Email gagal dimuat: ' . $e->getMessage(), 500);
+            }
+
+            $hint = self::failureHint($e->getMessage());
+            if ($hint !== null) {
+                return $this->fail('message_failed', $hint, 500);
+            }
+
             return $this->fail('message_failed', 'Email gagal dimuat. Coba lagi beberapa saat.', 500);
         }
 
         return $this->ok(['message' => $message]);
+    }
+
+    /**
+     * Terjemahkan error teknis umum menjadi petunjuk yang bisa ditindaklanjuti.
+     */
+    private static function failureHint(string $error): ?string
+    {
+        $extensions = [
+            'domdocument' => 'dom',
+            'domelement' => 'dom',
+            'domxpath' => 'dom',
+            'finfo' => 'fileinfo',
+            'iconv_' => 'iconv',
+            'curl_' => 'curl',
+            'openssl_' => 'openssl',
+            'mb_' => 'mbstring',
+            'sodium_' => 'sodium',
+            'ziparchive' => 'zip',
+        ];
+
+        $lower = strtolower($error);
+
+        foreach ($extensions as $needle => $extension) {
+            if (str_contains($lower, $needle)) {
+                return 'Ekstensi PHP "' . $extension . '" belum aktif di server. Aktifkan ekstensi tersebut lalu muat ulang halaman.';
+            }
+        }
+
+        if (str_starts_with($error, 'SQLSTATE')) {
+            return 'Terjadi masalah pada database. Pastikan skema terbaru sudah diterapkan dengan "php bin/migrate.php", lalu coba lagi.';
+        }
+
+        return null;
     }
 
     public function action(Request $request, string $accountId, string $messageId): Response
