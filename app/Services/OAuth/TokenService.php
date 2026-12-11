@@ -7,6 +7,7 @@ namespace App\Services\OAuth;
 use App\Core\Database;
 use App\Security\CredentialCipher;
 use PDO;
+use Throwable;
 
 final class TokenService
 {
@@ -36,7 +37,7 @@ final class TokenService
         if ($credential['access_token_enc'] !== null && $credential['access_expires_at'] !== null) {
             $expiresAt = strtotime((string) $credential['access_expires_at']);
             if ($expiresAt !== false && $expiresAt > time() + 120) {
-                return $this->cipher->decrypt((string) $credential['access_token_enc'], $aad);
+                return $this->decryptToken((string) $credential['access_token_enc'], $aad);
             }
         }
 
@@ -64,7 +65,7 @@ final class TokenService
             if ($credential['access_token_enc'] !== null && $credential['access_expires_at'] !== null) {
                 $expiresAt = strtotime((string) $credential['access_expires_at']);
                 if ($expiresAt !== false && $expiresAt > time() + 120) {
-                    return $this->cipher->decrypt((string) $credential['access_token_enc'], $aad);
+                    return $this->decryptToken((string) $credential['access_token_enc'], $aad);
                 }
             }
 
@@ -73,7 +74,7 @@ final class TokenService
                 throw new OAuthException('Tidak ada refresh token. Hubungkan ulang akun.', 'needs_reauth', true);
             }
 
-            $refreshToken = $this->cipher->decrypt((string) $credential['refresh_token_enc'], $aad);
+            $refreshToken = $this->decryptToken((string) $credential['refresh_token_enc'], $aad);
 
             try {
                 $tokens = $this->oauth->refreshToken($refreshToken);
@@ -116,6 +117,19 @@ final class TokenService
         } finally {
             $release = Database::connection()->prepare('SELECT RELEASE_LOCK(?)');
             $release->execute([$lockName]);
+        }
+    }
+
+    private function decryptToken(string $blob, string $aad): string
+    {
+        try {
+            return $this->cipher->decrypt($blob, $aad);
+        } catch (Throwable $e) {
+            throw new OAuthException(
+                'Kredensial akun tidak bisa dibuka. Kemungkinan APP_KEY berubah atau data berasal dari instalasi lain. Hubungkan ulang akun Google.',
+                'credential_unreadable',
+                true,
+            );
         }
     }
 

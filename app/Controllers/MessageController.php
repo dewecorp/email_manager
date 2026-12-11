@@ -6,8 +6,10 @@ namespace App\Controllers;
 
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\Logger;
 use App\Services\Gmail\GmailException;
 use App\Services\Gmail\MessageService;
+use App\Services\OAuth\OAuthException;
 use Throwable;
 
 final class MessageController extends Controller
@@ -46,7 +48,16 @@ final class MessageController extends Controller
                 filter_var($request->query('block_images', '0'), FILTER_VALIDATE_BOOL),
             );
         } catch (GmailException $e) {
-            return $this->fail('message_failed', $e->getMessage(), $e->httpStatus);
+            return $this->fail('message_failed', $e->getMessage(), $e->httpStatus, ['needs_reauth' => $e->needsReauth]);
+        } catch (OAuthException $e) {
+            return $this->fail($e->errorCode, $e->getMessage(), 422, ['needs_reauth' => $e->needsReauth]);
+        } catch (Throwable $e) {
+            Logger::error('Gagal membuka email', [
+                'account_id' => (int) $accountId,
+                'message_id' => $messageId,
+                'error' => $e->getMessage(),
+            ]);
+            return $this->fail('message_failed', 'Email gagal dimuat. Coba lagi beberapa saat.', 500);
         }
 
         return $this->ok(['message' => $message]);
