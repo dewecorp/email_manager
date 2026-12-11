@@ -126,6 +126,58 @@
         button.addEventListener('click', function () { doLogout(true); });
     });
 
+    // Application update
+    document.querySelectorAll('[data-action="app-update"]').forEach(function (button) {
+        button.addEventListener('click', async function (event) {
+            event.stopPropagation();
+            userMenu?.classList.add('hidden');
+
+            if (typeof Swal === 'undefined') {
+                return;
+            }
+
+            const confirm = await Swal.fire({
+                icon: 'question',
+                title: 'Update aplikasi sekarang?',
+                text: 'Aplikasi akan memeriksa versi terbaru dan menerapkan perubahan. Proses ini butuh beberapa saat.',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, update',
+                cancelButtonText: 'Batal',
+            });
+
+            if (!confirm.isConfirmed) {
+                return;
+            }
+
+            Swal.fire({
+                title: 'Memproses pembaruan…',
+                text: 'Mohon tunggu, jangan tutup halaman ini.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: function () {
+                    Swal.showLoading();
+                },
+            });
+
+            try {
+                const data = await api('/api/v1/update/run', { method: 'POST' });
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Update berhasil',
+                    text: data.message || 'Aplikasi berhasil diperbarui.',
+                });
+                window.location.reload();
+            } catch (error) {
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'Update gagal',
+                    text: error.message || 'Pembaruan gagal diproses.',
+                });
+            }
+        });
+    });
+
     // Navbar clock
     (function startNavbarClock() {
         const dateEl = document.getElementById('navbar-clock-date');

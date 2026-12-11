@@ -13,6 +13,7 @@ use App\Controllers\MessageController;
 use App\Controllers\NotificationController;
 use App\Controllers\SettingsController;
 use App\Controllers\SyncController;
+use App\Controllers\UpdateController;
 use App\Core\Router;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
@@ -86,6 +87,9 @@ $router->post('/api/v1/settings/password', [SettingsController::class, 'changePa
 $router->patch('/api/v1/settings/accounts/{id}', [SettingsController::class, 'updateAccount'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->post('/api/v1/settings/sessions/revoke-others', [SettingsController::class, 'revokeOtherSessions'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->delete('/api/v1/settings/sessions/{id}', [SettingsController::class, 'revokeSession'], [AuthMiddleware::class, CsrfMiddleware::class]);
+
+// Application update (tarik rilis terbaru)
+$router->post('/api/v1/update/run', [UpdateController::class, 'run'], [AuthMiddleware::class, CsrfMiddleware::class]);
 
 // Notifications
 $router->get('/api/v1/notifications', [NotificationController::class, 'index'], [AuthMiddleware::class]);

@@ -81,7 +81,7 @@ $navigation = [
                     <?= icon('logout', 'h-4 w-4') ?>
                 </button>
             </div>
-            <p class="px-3 pt-2 text-[11px] text-[#9aa0a6]">v0.1.0 · Fase 1</p>
+            <p class="px-3 pt-2 text-[11px] text-[#9aa0a6]">v<?= e((string) config('app.version', '0.1.0')) ?></p>
         </div>
     </aside>
 
@@ -121,6 +121,11 @@ $navigation = [
                     <a href="<?= e(url('/settings')) ?>" class="mx-2 mt-1 flex items-center gap-2 rounded-full px-3 py-2 text-sm text-[#444746] hover:bg-[#f0f3f8] dark:text-slate-300 dark:hover:bg-slate-800">
                         <?= icon('settings', 'h-4 w-4') ?> Pengaturan
                     </a>
+                    <?php if (in_array((string) ($user['role'] ?? ''), ['owner', 'admin'], true)): ?>
+                        <button type="button" data-action="app-update" class="mx-2 flex w-[calc(100%-1rem)] items-center gap-2 rounded-full px-3 py-2 text-left text-sm text-[#444746] hover:bg-[#f0f3f8] dark:text-slate-300 dark:hover:bg-slate-800">
+                            <?= icon('refresh', 'h-4 w-4') ?> Update
+                        </button>
+                    <?php endif; ?>
                     <button type="button" data-action="logout" class="mx-2 flex w-[calc(100%-1rem)] items-center gap-2 rounded-full px-3 py-2 text-left text-sm text-[#444746] hover:bg-[#f0f3f8] dark:text-slate-300 dark:hover:bg-slate-800">
                         <?= icon('logout', 'h-4 w-4') ?> Keluar
                     </button>
