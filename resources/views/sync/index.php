@@ -148,7 +148,7 @@ $statusMeta = [
     <?php if ($history === []): ?>
         <div class="p-5 text-sm text-slate-500">Belum ada riwayat sinkronisasi.</div>
     <?php else: ?>
-        <div class="scroll-panel" style="max-height: 26rem; overflow: auto; overscroll-behavior: contain;">
+        <div class="scroll-panel sync-history-scroll" style="max-height: 26rem; overflow: auto; overscroll-behavior: contain;">
             <table class="w-full text-sm">
                 <thead class="table-head sticky-head">
                     <tr>
