@@ -19,6 +19,24 @@ final class SessionManager
             || ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
+        $idleSeconds = max(300, (int) ($config['lifetime'] ?? 120) * 60);
+
+        // Simpan sesi di storage sendiri. Folder /tmp hosting sering dibersihkan
+        // cron lebih cepat dari batas idle, sehingga user ter-logout dini.
+        $savePath = BASE_PATH . '/storage/sessions';
+        if (!is_dir($savePath)) {
+            @mkdir($savePath, 0775, true);
+        }
+
+        if (is_dir($savePath) && is_writable($savePath)) {
+            session_save_path($savePath);
+        }
+
+        // Jangan biarkan default php.ini (biasanya 1440 detik) memotong sesi.
+        @ini_set('session.gc_maxlifetime', (string) max($idleSeconds, 86400));
+        // GC dikelola sendiri agar tidak bergantung skrip pembersih hosting.
+        @ini_set('session.gc_probability', '0');
+
         session_name((string) ($config['name'] ?? 'em_session'));
         session_set_cookie_params([
             'lifetime' => 0,
@@ -32,6 +50,8 @@ final class SessionManager
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
         }
+
+        self::pruneSessionFiles($savePath, max($idleSeconds, 86400));
 
         if (empty($_SESSION['_csrf'])) {
             Csrf::token();
@@ -110,6 +130,9 @@ final class SessionManager
                 hash('sha256', session_id()),
             ]);
 
+        // Pastikan file sesi ditulis ulang agar mtime-nya ikut diperbarui.
+        $_SESSION['_last_seen'] = $now;
+
         return true;
     }
 
@@ -156,6 +179,23 @@ final class SessionManager
             ->execute([date('Y-m-d H:i:s'), $userId]);
 
         self::forget();
+    }
+
+    /**
+     * Bersihkan file sesi yang sudah terlalu lama, tanpa mengandalkan GC PHP.
+     */
+    private static function pruneSessionFiles(string $dir, int $maxAgeSeconds): void
+    {
+        if (!is_dir($dir) || random_int(1, 200) !== 1) {
+            return;
+        }
+
+        $threshold = time() - $maxAgeSeconds;
+        foreach (glob($dir . '/sess_*') ?: [] as $file) {
+            if (is_file($file) && filemtime($file) < $threshold) {
+                @unlink($file);
+            }
+        }
     }
 
     private static function forget(): void

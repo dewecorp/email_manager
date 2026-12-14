@@ -37,6 +37,8 @@ Buka `http://localhost/email_manager` → login dengan `ADMIN_EMAIL` / `ADMIN_PA
 - Document root harus menunjuk ke `public/`, bukan root proyek.
 - `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE=true`, `APP_URL=https://domain`.
 - Pastikan `storage/`, `app/`, `config/`, `.env` tidak dapat diakses dari web.
+- Folder `storage/sessions` harus ada dan writable (755/775). Sesi disimpan di sana; PHP GC dimatikan agar hosting tidak memutus sesi sebelum batas idle.
+- Idle logout 120 menit (rolling). Cek di `/api/v1/health` → `session.idle_minutes`, `gc_maxlifetime`, `custom_save_path`, `save_path_writable`.
 - Aktifkan HTTPS. `GOOGLE_REDIRECT_URIhttps://domain/oauth/google/callback` harus terdaftar di Google Cloud Console.
 
 ### cPanel / shared hosting

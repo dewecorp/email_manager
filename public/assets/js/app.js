@@ -130,19 +130,68 @@
     const idleMinutes = parseInt(meta('session-timeout'), 10);
     if (idleMinutes > 0) {
         const limitMs = idleMinutes * 60 * 1000;
+        const idleKey = 'em-last-activity';
         let lastActivity = Date.now();
+        let lastPersist = 0;
         let loggingOut = false;
 
+        // Sinkron antar-tab: aktivitas di satu tab menahan logout di tab lain.
+        try {
+            const stored = parseInt(localStorage.getItem(idleKey), 10);
+            if (!isNaN(stored) && stored > lastActivity - limitMs && stored <= Date.now()) {
+                lastActivity = stored;
+            }
+        } catch (e) {}
+
+        function publishActivity() {
+            if (lastActivity - lastPersist < 15000) {
+                return;
+            }
+
+            lastPersist = lastActivity;
+
+            try {
+                localStorage.setItem(idleKey, String(lastActivity));
+            } catch (e) {}
+        }
+
+        function markActivity() {
+            lastActivity = Date.now();
+            publishActivity();
+        }
+
         ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function (name) {
-            window.addEventListener(name, function () { lastActivity = Date.now(); }, { passive: true });
+            window.addEventListener(name, markActivity, { passive: true });
+        });
+
+        window.addEventListener('storage', function (event) {
+            if (event.key !== idleKey) {
+                return;
+            }
+
+            const stored = parseInt(event.newValue, 10);
+            if (!isNaN(stored) && stored > lastActivity && stored <= Date.now()) {
+                lastActivity = stored;
+            }
         });
 
         function checkIdle() {
+            try {
+                const stored = parseInt(localStorage.getItem(idleKey), 10);
+                if (!isNaN(stored) && stored > lastActivity && stored <= Date.now()) {
+                    lastActivity = stored;
+                }
+            } catch (e) {}
+
             if (loggingOut || Date.now() - lastActivity < limitMs) {
                 return;
             }
 
             loggingOut = true;
+
+            try {
+                localStorage.removeItem(idleKey);
+            } catch (e) {}
 
             api('/api/v1/auth/logout', { method: 'POST' })
                 .catch(function () {})

@@ -10,6 +10,8 @@
 !/storage/backups/.gitkeep
 /storage/locks/*
 !/storage/locks/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
 /public/assets/vendor/
 /public/uploads/*
 !/public/uploads/.gitkeep
