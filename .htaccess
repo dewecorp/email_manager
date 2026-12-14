@@ -4,7 +4,7 @@ Options -Indexes
     RewriteEngine On
 
     # Tolak akses langsung ke kode internal.
-    RewriteRule ^(app|config|database|resources|routes|storage|bin|desktop|docs|vendor|node_modules)(/|$) - [R=404,L]
+    RewriteRule ^(app|config|database|resources|routes|storage|bin|desktop|docs|tests|vendor|node_modules)(/|$) - [R=404,L]
 
     # Sajikan aset publik lewat http://localhost/email_manager/...
     RewriteRule ^(assets|uploads)/(.*)$ public/$1/$2 [L]
@@ -18,6 +18,6 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 
-<FilesMatch "\.(env|sql|log|ini|md|lock)$">
+<FilesMatch "\.(env|sql|log|ini|md|lock|zip|tar|gz|bak|old|orig|bat|cmd|ps1|sh)$">
     Require all denied
 </FilesMatch>

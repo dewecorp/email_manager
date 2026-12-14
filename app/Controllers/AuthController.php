@@ -48,14 +48,29 @@ final class AuthController extends Controller
         $stmt->execute([$email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if (!$user || !(int) $user['is_active'] || !password_verify($password, (string) $user['password_hash'])) {
+        if (!$user || !self::verifyPassword($password, (string) $user['password_hash'])) {
             AuditLogger::log('login_failed', ['email' => $email]);
+
+            $hash = $user ? (string) $user['password_hash'] : '';
+            if (str_starts_with($hash, '$argon2') && !defined('PASSWORD_ARGON2ID') && !function_exists('sodium_crypto_pwhash_str_verify')) {
+                return $this->fail(
+                    'password_algorithm_unsupported',
+                    'Hash password akun ini memakai Argon2 dan server tidak bisa memverifikasinya. Setel ulang password lewat CLI: php bin/reset-password.php --email=' . $email . ' --password=PasswordBaru123',
+                    500,
+                );
+            }
+
             return $this->fail('invalid_credentials', 'Email atau password salah.', 401);
         }
 
-        if (password_needs_rehash((string) $user['password_hash'], PASSWORD_ARGON2ID)) {
+        if (!(int) $user['is_active']) {
+            AuditLogger::log('login_inactive', ['email' => $email]);
+            return $this->fail('account_inactive', 'Akun ini dinonaktifkan. Aktifkan kembali lewat database: UPDATE users SET is_active = 1 WHERE email = ...', 403);
+        }
+
+        if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
             $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-                ->execute([password_hash($password, PASSWORD_ARGON2ID), (int) $user['id']]);
+                ->execute([password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
         }
 
         RateLimiter::clear($bucket);
@@ -106,5 +121,30 @@ final class AuthController extends Controller
             'email' => $user['email'],
             'role' => $user['role'],
         ]);
+    }
+
+    /**
+     * Verifikasi password. Utama: bcrypt (PASSWORD_DEFAULT).
+     * Hash Argon2 lama tetap bisa masuk lewat libsodium bila PHP tidak punya Argon2.
+     */
+    private static function verifyPassword(string $password, string $hash): bool
+    {
+        if ($hash === '') {
+            return false;
+        }
+
+        if (password_verify($password, $hash)) {
+            return true;
+        }
+
+        if (str_starts_with($hash, '$argon2') && function_exists('sodium_crypto_pwhash_str_verify')) {
+            try {
+                return sodium_crypto_pwhash_str_verify($hash, $password);
+            } catch (\Throwable) {
+                return false;
+            }
+        }
+
+        return false;
     }
 }

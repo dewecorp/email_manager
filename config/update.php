@@ -27,5 +27,7 @@ return [
         'node_modules',
         'storage',
         'public/uploads',
+        // Folder uji tidak boleh ikut terpasang di server produksi.
+        'tests',
     ],
 ];

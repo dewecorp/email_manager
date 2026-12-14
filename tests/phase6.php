@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+// File uji hanya untuk CLI; jangan pernah dieksekusi lewat browser.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 $failures = 0;

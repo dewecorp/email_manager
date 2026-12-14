@@ -105,7 +105,7 @@ data.enc        -> AES-256-GCM( gzip(JSON payload) )
 - Backup disimpan di `storage/backups` dengan nama acak + hash; unduh sekali via endpoint ber-otorisasi; tidak ada akses langsung web.
 
 ### 5.5 Keamanan
-- Login aplikasi: Argon2id (`password_hash(PASSWORD_ARGON2ID)`), rate limit 5 gagal/15 menit per IP+email.
+- Login aplikasi: bcrypt (`password_hash(PASSWORD_DEFAULT)`), rate limit 5 gagal/15 menit per IP+email.
 - Sesi: `session_regenerate_id(true)` saat login, idle timeout (default 120 menit), absolut 14 hari, tabel `user_sessions` untuk revoke semua perangkat.
 - CSRF: token per sesi + rotasi saat login; header wajib untuk semua request non-GET.
 - Kredensial OAuth: AES-256-GCM, nonce 12 byte acak per record, AAD = `account:<id>|user:<id>|v:<key_version>`; `APP_KEY` 32 byte di `.env` (web) / DPAPI (desktop), terpisah dari DB.

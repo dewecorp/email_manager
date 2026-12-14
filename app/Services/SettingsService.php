@@ -86,7 +86,7 @@ final class SettingsService
         }
 
         $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-            ->execute([password_hash($newPassword, PASSWORD_ARGON2ID), $userId]);
+            ->execute([password_hash($newPassword, PASSWORD_DEFAULT), $userId]);
 
         AuditLogger::log('password_changed', [], $userId);
     }

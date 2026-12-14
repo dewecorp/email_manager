@@ -22,18 +22,39 @@ if (strlen($password) < 10) {
 
 $pdo = Database::connection();
 
+$options = getopt('', ['reset-password']);
+$resetPassword = isset($options['reset-password']);
+
 $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
 $stmt->execute([$email]);
 $existing = $stmt->fetchColumn();
 
 if ($existing === false) {
-    $pdo->prepare('INSERT INTO users (name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)')
-        ->execute([$name !== '' ? $name : 'Administrator', $email, password_hash($password, PASSWORD_ARGON2ID), 'owner']);
-    $userId = (int) $pdo->lastInsertId();
-    echo "User owner dibuat: {$email}\n";
+    // Jangan buat owner kedua bila email di .env sudah diubah tetapi owner
+    // lama masih ada di database.
+    $ownerId = $pdo->query("SELECT id FROM users WHERE role = 'owner' ORDER BY id ASC LIMIT 1")->fetchColumn();
+
+    if ($ownerId !== false) {
+        $userId = (int) $ownerId;
+        echo "Owner sudah ada di database dengan email lain; user baru tidak dibuat.\n";
+        echo "Email di .env (ADMIN_EMAIL) hanya dipakai saat owner pertama kali dibuat.\n";
+    } else {
+        $pdo->prepare('INSERT INTO users (name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, 1)')
+            ->execute([$name !== '' ? $name : 'Administrator', $email, password_hash($password, PASSWORD_DEFAULT), 'owner']);
+        $userId = (int) $pdo->lastInsertId();
+        echo "User owner dibuat: {$email}\n";
+    }
 } else {
     $userId = (int) $existing;
     echo "User sudah ada: {$email}\n";
+}
+
+if ($resetPassword) {
+    $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+        ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+    $pdo->prepare('UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL')
+        ->execute([date('Y-m-d H:i:s'), $userId]);
+    echo "Password disetel ulang dari ADMIN_PASSWORD (.env); semua sesi dicabut.\n";
 }
 
 $categories = [

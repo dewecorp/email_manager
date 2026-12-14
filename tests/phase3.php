@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+// File uji hanya untuk CLI; jangan pernah dieksekusi lewat browser.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Database;
@@ -107,7 +113,7 @@ $pdo->beginTransaction();
 
 try {
     $pdo->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-        ->execute(['Phase3 User A', 'phase3.user.a@example.test', password_hash('x', PASSWORD_ARGON2ID)]);
+        ->execute(['Phase3 User A', 'phase3.user.a@example.test', password_hash('x', PASSWORD_DEFAULT)]);
     $userA = (int) $pdo->lastInsertId();
 
     $pdo->prepare('INSERT INTO google_accounts (user_id, google_sub, email, display_name, connection_status) VALUES (?, ?, ?, ?, ?)')
@@ -115,7 +121,7 @@ try {
     $accountA = (int) $pdo->lastInsertId();
 
     $pdo->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-        ->execute(['Phase3 User B', 'phase3.user.b@example.test', password_hash('x', PASSWORD_ARGON2ID)]);
+        ->execute(['Phase3 User B', 'phase3.user.b@example.test', password_hash('x', PASSWORD_DEFAULT)]);
     $userB = (int) $pdo->lastInsertId();
 
     $pdo->prepare('INSERT INTO google_accounts (user_id, google_sub, email, display_name, connection_status) VALUES (?, ?, ?, ?, ?)')

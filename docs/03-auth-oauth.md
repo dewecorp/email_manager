@@ -6,7 +6,7 @@
 GET /login  -> form
 POST /api/v1/auth/login { email, password, csrf }
   1. RateLimiter: 5 gagal / 15 menit per (IP, email) -> 429
-  2. SELECT user by email; password_verify(ARGON2ID)
+  2. SELECT user by email; password_verify(bcrypt / PASSWORD_DEFAULT)
   3. Gagal -> audit_logs(login_failed) + pesan generik
   4. Sukses -> session_regenerate_id(true)
      - buat row user_sessions (sha256 session id, ip, ua, expires)

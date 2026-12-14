@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+// File uji hanya untuk CLI; jangan pernah dieksekusi lewat browser.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Container;
@@ -73,7 +79,7 @@ $pdo->beginTransaction();
 
 try {
     $pdo->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-        ->execute(['Drive User', 'drive@example.test', password_hash('x', PASSWORD_ARGON2ID)]);
+        ->execute(['Drive User', 'drive@example.test', password_hash('x', PASSWORD_DEFAULT)]);
     $userId = (int) $pdo->lastInsertId();
 
     $pdo->prepare('INSERT INTO google_accounts (user_id, google_sub, email, display_name, connection_status) VALUES (?, ?, ?, ?, ?)')

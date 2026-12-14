@@ -61,6 +61,8 @@ Proyek sudah menyertakan `index.php` di root sebagai front controller cadangan.
 |---|---|
 | `php bin/migrate.php` | Terapkan migrasi baru |
 | `php bin/seed.php` | Buat owner + kategori + pengaturan default (idempoten) |
+| `php bin/seed.php --reset-password` | Setel ulang password owner dari `ADMIN_PASSWORD` di `.env` |
+| `php bin/reset-password.php --email=... --password=...` | Setel ulang password user (bcrypt, cabut semua sesi) |
 | `npm run build` | Build Tailwind + salin SweetAlert2 |
 | `npm run dev:css` | Watch CSS saat mengembangkan UI |
 
