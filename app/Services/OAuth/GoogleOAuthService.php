@@ -17,14 +17,18 @@ final class GoogleOAuthService
     public function __construct(
         private readonly StateStore $states,
         private readonly CredentialCipher $cipher,
+        private readonly GoogleOAuthConfig $config,
     ) {
     }
 
     public function isConfigured(): bool
     {
-        return $this->clientId() !== ''
-            && $this->clientSecret() !== ''
-            && $this->redirectUri() !== '';
+        return $this->config->isConfigured();
+    }
+
+    public function redirectUri(): string
+    {
+        return $this->config->redirectUri();
     }
 
     public function start(
@@ -35,7 +39,7 @@ final class GoogleOAuthService
     ): string {
         if (!$this->isConfigured()) {
             throw new OAuthException(
-                'Google OAuth belum dikonfigurasi. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REDIRECT_URI di .env.',
+                'Google OAuth belum dikonfigurasi. Buka Pengaturan → Integrasi Google OAuth lalu isi Client ID, Client Secret, dan Redirect URI.',
                 'oauth_not_configured',
             );
         }
@@ -138,8 +142,8 @@ final class GoogleOAuthService
 
             $message = match ($error) {
                 'invalid_grant', 'invalid_token' => 'Kode otorisasi atau refresh token tidak valid atau sudah kedaluwarsa. Ulangi proses hubungkan akun.',
-                'invalid_client', 'unauthorized_client' => 'Google menolak Client ID/secret. Periksa GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di .env.',
-                'redirect_uri_mismatch' => 'Redirect URI tidak cocok dengan yang terdaftar di Google Cloud Console. Periksa GOOGLE_REDIRECT_URI.',
+                'invalid_client', 'unauthorized_client' => 'Google menolak Client ID/secret. Periksa kembali Client ID dan Client Secret di Pengaturan → Integrasi Google OAuth.',
+                'redirect_uri_mismatch' => 'Redirect URI tidak cocok dengan yang terdaftar di Google Cloud Console. Samakan Redirect URI di Pengaturan dengan Authorized redirect URI di Google.',
                 'invalid_request' => 'Permintaan token tidak valid'
                     . ($description !== '' ? ': ' . mb_substr($description, 0, 200) : '. Coba lagi.'),
                 'invalid_scope' => 'Scope Gmail yang diminta tidak diizinkan pada OAuth consent screen.',
@@ -198,16 +202,11 @@ final class GoogleOAuthService
 
     private function clientId(): string
     {
-        return trim((string) config('google.client_id', ''));
+        return $this->config->clientId();
     }
 
     private function clientSecret(): string
     {
-        return trim((string) config('google.client_secret', ''));
-    }
-
-    private function redirectUri(): string
-    {
-        return trim((string) config('google.redirect_uri', ''));
+        return $this->config->clientSecret();
     }
 }

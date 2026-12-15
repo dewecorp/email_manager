@@ -101,12 +101,17 @@ Proyek sudah menyertakan `index.php` di root sebagai front controller cadangan.
 
 ## Konfigurasi Google OAuth
 
-Lihat `docs/03-auth-oauth.md` bagian 7. Ringkas:
+Kredensial diatur dari dashboard, bukan `.env`.
 
-1. Aktifkan **Gmail API** dan **Google Drive API** di Google Cloud Console (APIs & Services → Library). Tanpa Drive API, sinkronisasi Drive gagal `403 accessNotConfigured`.
-2. Buat OAuth client ID tipe **Web application**.
-3. Authorized redirect URI: `http://localhost/email_manager/oauth/google/callback` untuk lokal.
-4. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` di `.env`.
+1. Masuk sebagai owner/admin → **Pengaturan → Integrasi Google OAuth**.
+2. Ikuti panduan di halaman tersebut (sudah memuat tautan langsung ke Google Cloud Console):
+   - Buat/pilih project, aktifkan **Gmail API** dan **Google Drive API**. Tanpa Drive API, sinkronisasi Drive gagal `403 accessNotConfigured`.
+   - Isi **OAuth consent screen** (External/Internal, test users bila masih Testing).
+   - Buat OAuth client ID tipe **Web application**.
+   - Daftarkan **Authorized redirect URI** persis seperti kolom Redirect URI di form, misalnya `https://domain-anda/oauth/google/callback` atau `http://localhost/email_manager/oauth/google/callback` untuk lokal.
+   - Salin **Client ID** dan **Client secret** ke form, lalu **Simpan Kredensial**.
+3. Nilai disimpan di `storage/config/google_oauth.json` dengan secret terenkripsi AES-256-GCM (`APP_KEY`). Folder `storage` tidak ikut ditimpa saat update.
+4. `.env` hanya fallback: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`. Tombol **Hapus dari Dashboard** kembali memakai nilai ini.
 5. Pastikan `APP_URL` sama dengan origin yang dipakai.
 6. Tambahkan akun lewat `/accounts`. Jika belum dikonfigurasi, tombol tambah akun otomatis dinonaktifkan.
 

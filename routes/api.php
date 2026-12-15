@@ -84,6 +84,8 @@ $router->post('/api/v1/accounts/{id}/sync', [SyncController::class, 'account'], 
 // Settings
 $router->patch('/api/v1/settings/profile', [SettingsController::class, 'updateProfile'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->post('/api/v1/settings/password', [SettingsController::class, 'changePassword'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->post('/api/v1/settings/google-oauth', [SettingsController::class, 'updateOAuthCredentials'], [AuthMiddleware::class, CsrfMiddleware::class]);
+$router->delete('/api/v1/settings/google-oauth', [SettingsController::class, 'resetOAuthCredentials'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->patch('/api/v1/settings/accounts/{id}', [SettingsController::class, 'updateAccount'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->post('/api/v1/settings/sessions/revoke-others', [SettingsController::class, 'revokeOtherSessions'], [AuthMiddleware::class, CsrfMiddleware::class]);
 $router->delete('/api/v1/settings/sessions/{id}', [SettingsController::class, 'revokeSession'], [AuthMiddleware::class, CsrfMiddleware::class]);

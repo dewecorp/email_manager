@@ -33,7 +33,7 @@ final class AccountController extends Controller
             'accounts' => $this->accounts->listForUser((int) $user['id']),
             'categories' => $this->categories->listForUser((int) $user['id']),
             'oauthConfigured' => $this->oauth->isConfigured(),
-            'oauthRedirectUri' => (string) config('google.redirect_uri', ''),
+            'oauthRedirectUri' => $this->oauth->redirectUri(),
             'pageScripts' => ['assets/js/accounts.js'],
         ]);
     }
@@ -62,7 +62,7 @@ final class AccountController extends Controller
         if (!$this->oauth->isConfigured()) {
             return $this->fail(
                 'oauth_not_configured',
-                'Google OAuth belum dikonfigurasi. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REDIRECT_URI di .env.',
+                'Google OAuth belum dikonfigurasi. Buka Pengaturan → Integrasi Google OAuth lalu isi Client ID, Client Secret, dan Redirect URI.',
                 422,
             );
         }
@@ -96,7 +96,7 @@ final class AccountController extends Controller
         if (!$this->oauth->isConfigured()) {
             return $this->fail(
                 'oauth_not_configured',
-                'Google OAuth belum dikonfigurasi. Isi kredensial OAuth di .env.',
+                'Google OAuth belum dikonfigurasi. Buka Pengaturan → Integrasi Google OAuth untuk mengisi kredensial.',
                 422,
             );
         }

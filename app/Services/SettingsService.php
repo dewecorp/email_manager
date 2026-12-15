@@ -6,11 +6,16 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Security\AuditLogger;
+use App\Services\OAuth\GoogleOAuthConfig;
 use PDO;
 use RuntimeException;
 
 final class SettingsService
 {
+    public function __construct(private readonly GoogleOAuthConfig $googleOAuth)
+    {
+    }
+
     /** @return array<string, mixed> */
     public function profile(int $userId): array
     {
@@ -243,18 +248,47 @@ final class SettingsService
     /** @return array<string, mixed> */
     public function oauthStatus(): array
     {
+        $values = $this->googleOAuth->values();
         $config = (array) config('google', []);
-        $clientId = (string) ($config['client_id'] ?? '');
-        $clientSecret = (string) ($config['client_secret'] ?? '');
-        $redirectUri = (string) ($config['redirect_uri'] ?? '');
+        $clientId = $values['client_id'];
+        $secret = $values['client_secret'];
+        $redirectUri = $values['redirect_uri'];
 
         return [
-            'configured' => $clientId !== '' && $clientSecret !== '' && $redirectUri !== '',
+            'configured' => $values['client_id'] !== '' && $secret !== '' && $redirectUri !== '',
             'client_id' => $clientId === ''
                 ? ''
                 : mb_substr($clientId, 0, 18) . '…' . mb_substr($clientId, -18),
+            'client_id_full' => $clientId,
+            'secret_set' => $secret !== '',
             'redirect_uri' => $redirectUri,
+            'default_redirect_uri' => $this->googleOAuth->defaultRedirectUri(),
+            'source' => $values['source'],
+            'updated_at' => $values['updated_at'],
+            'stored' => $this->googleOAuth->hasStoredCredentials(),
             'scopes' => array_values((array) ($config['scopes'] ?? [])),
         ];
+    }
+
+    /** @param array<string, mixed> $input */
+    public function saveOAuthCredentials(int $userId, array $input): array
+    {
+        $result = $this->googleOAuth->save($input);
+
+        AuditLogger::log('oauth_credentials_updated', [
+            'client_id_suffix' => substr($result['values']['client_id'], -12),
+            'secret_changed' => $result['secret_changed'],
+            'redirect_uri' => $result['values']['redirect_uri'],
+        ], $userId, null, 'application', null);
+
+        return $this->oauthStatus();
+    }
+
+    public function resetOAuthCredentials(int $userId): array
+    {
+        $this->googleOAuth->reset();
+        AuditLogger::log('oauth_credentials_reset', [], $userId, null, 'application', null);
+
+        return $this->oauthStatus();
     }
 }

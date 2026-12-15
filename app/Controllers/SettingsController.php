@@ -125,4 +125,50 @@ final class SettingsController extends Controller
             'count' => $count,
         ]);
     }
+
+    public function updateOAuthCredentials(Request $request): Response
+    {
+        $user = auth_user();
+
+        if (!$this->canManageOAuth($user)) {
+            return $this->fail('forbidden', 'Hanya pemilik atau admin yang dapat mengubah kredensial Google OAuth.', 403);
+        }
+
+        try {
+            $oauth = $this->settings->saveOAuthCredentials((int) $user['id'], $request->json());
+        } catch (RuntimeException $e) {
+            return $this->fail('oauth_credentials_failed', $e->getMessage(), $e->getCode() >= 400 ? $e->getCode() : 422);
+        }
+
+        return $this->ok([
+            'message' => 'Kredensial Google OAuth disimpan.',
+            'oauth' => $oauth,
+        ]);
+    }
+
+    public function resetOAuthCredentials(Request $request): Response
+    {
+        $user = auth_user();
+
+        if (!$this->canManageOAuth($user)) {
+            return $this->fail('forbidden', 'Hanya pemilik atau admin yang dapat menghapus kredensial Google OAuth.', 403);
+        }
+
+        try {
+            $oauth = $this->settings->resetOAuthCredentials((int) $user['id']);
+        } catch (RuntimeException $e) {
+            return $this->fail('oauth_credentials_failed', $e->getMessage(), 422);
+        }
+
+        return $this->ok([
+            'message' => 'Kredensial dashboard dihapus. Aplikasi kembali memakai nilai dari .env.',
+            'oauth' => $oauth,
+        ]);
+    }
+
+    /** @param array<string, mixed>|null $user */
+    private function canManageOAuth(?array $user): bool
+    {
+        return in_array((string) ($user['role'] ?? ''), ['owner', 'admin'], true);
+    }
 }

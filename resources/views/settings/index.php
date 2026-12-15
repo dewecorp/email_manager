@@ -54,8 +54,8 @@ $statusLabel = static function (string $status): array {
     </div>
 </div>
 
-<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-    <div class="min-w-0 space-y-6 xl:col-span-2">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="min-w-0 space-y-6">
         <div class="card card-pad">
             <div class="flex items-start justify-between gap-3">
                 <div>
@@ -218,36 +218,115 @@ $statusLabel = static function (string $status): array {
             </form>
         </div>
 
-        <div class="card card-pad">
-            <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Integrasi Google OAuth</h3>
-            <p class="mt-1 text-xs text-slate-500">Konfigurasi dibaca dari environment aplikasi.</p>
+        <div class="card card-pad scroll-mt-24" id="google-oauth-card">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Integrasi Google OAuth</h3>
+                    <p class="mt-1 text-xs text-slate-500">Simpan Client ID, Client Secret, dan Redirect URI langsung dari halaman ini. Tidak perlu mengubah <code class="text-[11px]">.env</code>.</p>
+                </div>
+                <span class="badge shrink-0 <?= $oauth['configured'] ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' ?>">
+                    <?= $oauth['configured'] ? 'Siap' : 'Belum' ?>
+                </span>
+            </div>
 
-            <dl class="mt-4 space-y-3 text-sm">
-                <div>
-                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Status</dt>
-                    <dd class="mt-1">
-                        <span class="badge <?= $oauth['configured'] ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' ?>">
-                            <?= $oauth['configured'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' ?>
-                        </span>
-                    </dd>
+            <dl class="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
+                <div class="flex items-center justify-between gap-3">
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Sumber kredensial</dt>
+                    <dd class="font-medium text-slate-700 dark:text-slate-200"><?= $oauth['source'] === 'dashboard' ? 'Dashboard' : 'Environment (.env)' ?></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Client ID</dt>
-                    <dd class="mt-1 break-all font-mono text-xs text-slate-700 dark:text-slate-300"><?= e((string) ($oauth['client_id'] ?: '—')) ?></dd>
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Redirect URI aktif</dt>
+                    <dd class="mt-1 break-all font-mono text-[11px] text-slate-700 dark:text-slate-300" data-oauth-redirect-display><?= e((string) ($oauth['redirect_uri'] ?: '—')) ?></dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Redirect URI</dt>
-                    <dd class="mt-1 break-all font-mono text-xs text-slate-700 dark:text-slate-300"><?= e((string) ($oauth['redirect_uri'] ?: '—')) ?></dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Scope</dt>
-                    <dd class="mt-1 space-y-1">
-                        <?php foreach ((array) $oauth['scopes'] as $scope): ?>
-                            <p class="break-all font-mono text-[11px] text-slate-500"><?= e((string) $scope) ?></p>
-                        <?php endforeach; ?>
-                    </dd>
-                </div>
+                <?php if (!empty($oauth['updated_at'])): ?>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Terakhir diubah</dt>
+                        <dd class="text-xs text-slate-600 dark:text-slate-300"><?= e((string) $oauth['updated_at']) ?></dd>
+                    </div>
+                <?php endif; ?>
             </dl>
+
+            <form id="google-oauth-form" class="mt-5 space-y-4" autocomplete="off">
+                <div>
+                    <label for="google-client-id" class="label">Google Client ID</label>
+                    <input id="google-client-id" name="client_id" type="text" required maxlength="255"
+                           class="input font-mono text-xs" spellcheck="false" autocomplete="off"
+                           placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com"
+                           value="<?= e((string) ($oauth['client_id_full'] ?? '')) ?>">
+                </div>
+                <div>
+                    <label for="google-client-secret" class="label">Google Client Secret</label>
+                    <input id="google-client-secret" name="client_secret" type="password" maxlength="512"
+                           class="input font-mono text-xs" spellcheck="false" autocomplete="new-password"
+                           placeholder="<?= $oauth['secret_set'] ? 'Tersimpan — kosongkan jika tidak diubah' : 'GOCSPX-...' ?>">
+                    <p class="mt-1 text-[11px] text-slate-400">Secret disimpan terenkripsi (AES-256-GCM) di server, tidak ditampilkan kembali.</p>
+                </div>
+                <div>
+                    <label for="google-redirect-uri" class="label">Redirect URI</label>
+                    <input id="google-redirect-uri" name="redirect_uri" type="url" required maxlength="255"
+                           class="input font-mono text-xs" spellcheck="false" autocomplete="off"
+                           placeholder="https://domain-anda/oauth/google/callback"
+                           value="<?= e((string) ($oauth['redirect_uri'] ?: ($oauth['default_redirect_uri'] ?? ''))) ?>">
+                    <p class="mt-1 text-[11px] text-slate-400">Harus sama persis dengan <strong>Authorized redirect URI</strong> di Google Cloud Console.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="submit" class="btn-primary" id="google-oauth-submit">Simpan Kredensial</button>
+                    <button type="button" class="btn-secondary" id="google-oauth-reset" <?= $oauth['stored'] ? '' : 'disabled' ?>>
+                        Hapus dari Dashboard
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-400">Tombol hapus mengembalikan aplikasi ke nilai <code>.env</code> (bila ada).</p>
+            </form>
+
+            <details class="mt-5 rounded-lg border border-slate-200 dark:border-slate-800" <?= $oauth['configured'] ? '' : 'open' ?>>
+                <summary class="cursor-pointer list-none px-3 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Cara mendapatkan Client ID, Client Secret, dan Redirect URI
+                </summary>
+                <div class="space-y-4 border-t border-slate-200 px-3 py-3 text-[11px] leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">1. Buat / pilih project</p>
+                        <p>Buka <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud Console → New Project</a>. Nama project bebas. Setelah dibuat, pilih project tersebut di menu project di bagian atas. ID project tampil di <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="https://console.cloud.google.com/home/dashboard" target="_blank" rel="noopener noreferrer">Dashboard</a>.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">2. Aktifkan API</p>
+                        <p>Buka <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener noreferrer">Gmail API</a> → <strong>Enable</strong>. Lalu <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">Google Drive API</a> → <strong>Enable</strong>. Tanpa keduanya, sinkronisasi email/Drive akan gagal.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">3. Isi OAuth consent screen</p>
+                        <p>Buka <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener noreferrer">OAuth consent screen</a>. Pilih <strong>External</strong> (atau <strong>Internal</strong> bila memakai Google Workspace), isi App name, User support email, dan Developer contact email, lalu simpan. Selama status <strong>Testing</strong>, tambahkan alamat Gmail yang akan dihubungkan ke daftar <strong>Test users</strong>.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">4. Buat OAuth client ID</p>
+                        <p>Buka <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Credentials</a> → <strong>Create credentials</strong> → <strong>OAuth client ID</strong> → Application type: <strong>Web application</strong>. Beri nama, misalnya <em>Email Manager Web</em>.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">5. Daftarkan Redirect URI</p>
+                        <p>Di bagian <strong>Authorized redirect URIs</strong> klik <strong>Add URI</strong>, lalu tempel nilai Redirect URI dari kolom di atas (contoh: <code class="break-all rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800"><?= e((string) ($oauth['redirect_uri'] ?: ($oauth['default_redirect_uri'] ?? ''))) ?></code>). Klik <strong>Create</strong>.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">6. Salin kredensial ke form ini</p>
+                        <p>Dialog hasil pembuatan menampilkan <strong>Client ID</strong> dan <strong>Client secret</strong>. Salin keduanya ke form di atas. Secret juga bisa dilihat lagi lewat ikon mata di daftar Credentials atau file JSON yang diunduh.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">7. Simpan lalu hubungkan akun</p>
+                        <p>Klik <strong>Simpan Kredensial</strong>. Status berubah menjadi <strong>Siap</strong>. Lanjut ke <a class="font-medium text-brand-600 hover:underline dark:text-brand-400" href="<?= e(url('/accounts')) ?>">Akun Google</a> → <strong>Tambah Akun Google</strong>.</p>
+                    </div>
+                    <div class="rounded-lg bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                        <p class="font-semibold">Jika muncul <code>redirect_uri_mismatch</code></p>
+                        <p>Salin ulang Redirect URI persis dari halaman ini (skema, domain, dan path; tanpa garis miring di akhir) ke Authorized redirect URIs di Google Console, lalu coba lagi.</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-100">Scope yang diminta aplikasi</p>
+                        <div class="mt-1 space-y-1">
+                            <?php foreach ((array) $oauth['scopes'] as $scope): ?>
+                                <p class="break-all font-mono text-[10px] text-slate-500"><?= e((string) $scope) ?></p>
+                            <?php endforeach; ?>
+                        </div>
+                        <p class="mt-2">Saat status aplikasi masih <strong>Testing</strong>, refresh token untuk akun di luar test user dapat kedaluwarsa otomatis. Untuk pemakaian jangka panjang, ajukan <strong>Publish app</strong> di OAuth consent screen.</p>
+                    </div>
+                </div>
+            </details>
 
             <a href="<?= e(url('/accounts')) ?>" class="btn-secondary mt-4 w-full">
                 <?= icon('users', 'h-4 w-4') ?>

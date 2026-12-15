@@ -133,7 +133,10 @@ TokenService::getValidAccessToken(accountId):
 3. Credentials → OAuth client ID → **Web application**.
    - Authorized redirect URI: `https://<domain>/oauth/google/callback`
    - Untuk desktop lokal: gunakan redirect web yang sama (`http://localhost/email_manager/oauth/google/callback`) tanpa port, lalu selesaikan flow di browser sistem dan teruskan code ke aplikasi.
-4. Salin Client ID/Secret ke `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`).
+4. Salin Client ID/Secret/Redirect URI ke **Pengaturan → Integrasi Google OAuth** di dashboard. Panduan langkah demi langkah dengan tautan Google Cloud Console tersedia di halaman itu.
+   - Nilai disimpan di `storage/config/google_oauth.json`; secret dienkripsi AES-256-GCM dengan `APP_KEY`.
+   - `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`) tetap dipakai sebagai fallback bila belum diisi dari dashboard.
+   - Tombol **Hapus dari Dashboard** mengembalikan aplikasi ke nilai `.env`.
 5. Untuk produksi publik: ajukan verifikasi Google (restricted scopes) + privacy policy + demo video.
 
 ## 8. Skenario Uji Wajib

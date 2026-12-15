@@ -182,4 +182,72 @@
             busy(button, false);
         }
     });
+
+    const oauthForm = document.getElementById('google-oauth-form');
+    oauthForm?.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const clientIdInput = document.getElementById('google-client-id');
+        const secretInput = document.getElementById('google-client-secret');
+        const redirectInput = document.getElementById('google-redirect-uri');
+        const submit = document.getElementById('google-oauth-submit');
+        const clientId = clientIdInput.value.trim();
+        const clientSecret = secretInput.value.trim();
+        const redirectUri = redirectInput.value.trim();
+
+        if (clientId === '') {
+            toast('warning', 'Google Client ID wajib diisi.');
+            clientIdInput.focus();
+            return;
+        }
+
+        if (!/^https?:\/\/.+\/oauth\/google\/callback$/.test(redirectUri)) {
+            toast('warning', 'Redirect URI harus berupa URL lengkap dan berakhir dengan /oauth/google/callback.');
+            redirectInput.focus();
+            return;
+        }
+
+        busy(submit, true, 'Menyimpan...');
+
+        try {
+            const data = await api('/api/v1/settings/google-oauth', {
+                method: 'POST',
+                body: JSON.stringify({
+                    client_id: clientId,
+                    client_secret: clientSecret,
+                    redirect_uri: redirectUri,
+                }),
+            });
+            toast('success', data.message || 'Kredensial Google OAuth disimpan.');
+            setTimeout(function () { window.location.reload(); }, 700);
+        } catch (error) {
+            notifyError(error, 'Kredensial Gagal Disimpan');
+            busy(submit, false);
+        }
+    });
+
+    const oauthReset = document.getElementById('google-oauth-reset');
+    oauthReset?.addEventListener('click', async function () {
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: 'Hapus kredensial dari dashboard?',
+            text: 'Aplikasi akan kembali memakai nilai GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REDIRECT_URI dari .env bila tersedia.',
+            showCancelButton: true,
+            confirmButtonText: 'Hapus',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc2626',
+        });
+
+        if (!result.isConfirmed) return;
+
+        busy(oauthReset, true, 'Menghapus...');
+
+        try {
+            const data = await api('/api/v1/settings/google-oauth', { method: 'DELETE' });
+            toast('success', data.message || 'Kredensial dashboard dihapus.');
+            setTimeout(function () { window.location.reload(); }, 700);
+        } catch (error) {
+            notifyError(error, 'Kredensial Gagal Dihapus');
+            busy(oauthReset, false);
+        }
+    });
 })();

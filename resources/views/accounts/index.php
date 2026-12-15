@@ -34,11 +34,9 @@ $formatDate = static fn (?string $value): string => $value && strtotime($value) 
         <div>
             <p class="font-semibold">Google OAuth belum dikonfigurasi</p>
             <p class="mt-1">
-                Isi <code class="rounded bg-amber-100 px-1 text-xs dark:bg-amber-500/20">GOOGLE_CLIENT_ID</code>,
-                <code class="rounded bg-amber-100 px-1 text-xs dark:bg-amber-500/20">GOOGLE_CLIENT_SECRET</code>, dan
-                <code class="rounded bg-amber-100 px-1 text-xs dark:bg-amber-500/20">GOOGLE_REDIRECT_URI</code> di <code class="text-xs">.env</code>.
+                Buka <a href="<?= e(url('/settings') . '#google-oauth-card') ?>" class="font-semibold underline">Pengaturan → Integrasi Google OAuth</a>
+                lalu isi Client ID, Client Secret, dan Redirect URI. Panduan lengkap tersedia di halaman tersebut.
                 Redirect URI: <span class="font-medium"><?= e($oauthRedirectUri ?: '(belum diisi)') ?></span>.
-                Panduan ada di <code class="text-xs">docs/03-auth-oauth.md</code>.
             </p>
         </div>
     </div>
