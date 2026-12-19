@@ -82,6 +82,10 @@ final class DriveFileMapper
     public static function exportMime(string $sourceMime, bool $forPreview): string
     {
         if ($forPreview) {
+            if ($sourceMime === 'application/vnd.google-apps.drawing') {
+                return 'image/png';
+            }
+
             return 'application/pdf';
         }
 

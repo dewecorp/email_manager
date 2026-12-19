@@ -147,6 +147,21 @@
         return inline ? url + '/preview' : url + '/download';
     }
 
+    async function fetchPreview(item) {
+        const response = await fetch(downloadUrl(item, true), { credentials: 'same-origin' });
+        if (!response.ok) {
+            let message = 'Gagal memuat pratinjau (HTTP ' + response.status + ').';
+            try {
+                const payload = await response.json();
+                if (payload && payload.error && payload.error.message) {
+                    message = payload.error.message;
+                }
+            } catch (_) {}
+            throw new Error(message);
+        }
+        return response;
+    }
+
     async function downloadFile(item) {
         try {
             const response = await fetch(downloadUrl(item, false), { credentials: 'same-origin' });
@@ -176,10 +191,6 @@
                 confirmButtonText: 'Tutup',
             });
         }
-    }
-
-    function drivePreviewUrl(item) {
-        return 'https://drive.google.com/file/d/' + encodeURIComponent(item.file_id) + '/preview';
     }
 
     function publicLink(item) {
@@ -940,13 +951,158 @@
         }
     }
 
-    async function loadPreviewBlob(item) {
-        const response = await fetch(downloadUrl(item, true), { credentials: 'same-origin' });
-        if (!response.ok) {
-            throw new Error('Gagal memuat pratinjau (HTTP ' + response.status + ').');
+    const previewAssets = config.previewAssets || {};
+    const vendorPromises = {};
+    const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif', 'apng'];
+    const VIDEO_EXT = ['mp4', 'm4v', 'webm', 'ogv', 'mov', '3gp', 'mkv'];
+    const AUDIO_EXT = ['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'flac', 'opus', 'weba'];
+    const SHEET_EXT = ['xlsx', 'xls', 'xlsm', 'xlsb', 'ods', 'fods', 'csv', 'tsv'];
+    const ARCHIVE_EXT = ['zip', 'jar', 'apk', 'epub', 'war', 'xpi'];
+    const MARKDOWN_EXT = ['md', 'markdown', 'mdown', 'mkdn', 'mdx'];
+    const HTML_EXT = ['html', 'htm', 'xhtml'];
+    const TEXT_EXT = [
+        'txt', 'text', 'log', 'ini', 'cfg', 'conf', 'env', 'json', 'jsonc', 'geojson', 'webmanifest',
+        'xml', 'xsl', 'xslt', 'yaml', 'yml', 'toml', 'properties', 'sql', 'csv', 'tsv',
+        'css', 'scss', 'sass', 'less', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'php', 'phtml',
+        'py', 'rb', 'java', 'kt', 'kts', 'go', 'rs', 'c', 'h', 'cpp', 'hpp', 'cs', 'swift',
+        'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'vue', 'svelte', 'graphql', 'gql', 'eml', 'ics', 'vcf',
+        'gitignore', 'editorconfig', 'dockerfile',
+    ];
+
+    function loadingHtml(message) {
+        return '<div class="flex h-full items-center justify-center p-6"><p class="text-sm text-slate-500">' + escapeHtml(message || 'Memuat pratinjau…') + '</p></div>';
+    }
+
+    function previewError(title, message) {
+        const error = new Error(message);
+        error.previewTitle = title;
+        return error;
+    }
+
+    function loadVendorScript(src) {
+        if (vendorPromises[src]) {
+            return vendorPromises[src];
+        }
+        vendorPromises[src] = new Promise(function (resolve, reject) {
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = false;
+            script.onload = function () { resolve(); };
+            script.onerror = function () {
+                delete vendorPromises[src];
+                script.remove();
+                reject(new Error('Gagal memuat komponen pratinjau.'));
+            };
+            document.head.appendChild(script);
+        });
+        return vendorPromises[src];
+    }
+
+    async function ensurePreviewAssets(group) {
+        const scripts = previewAssets[group] || [];
+        for (let i = 0; i < scripts.length; i++) {
+            await loadVendorScript(scripts[i]);
+        }
+    }
+
+    async function readBytesLimited(response, maxBytes) {
+        const limit = Math.max(1, maxBytes || 1048576);
+        const body = response.body;
+
+        if (!body || typeof body.getReader !== 'function') {
+            const buffer = await response.arrayBuffer();
+            return { bytes: new Uint8Array(buffer).slice(0, limit), truncated: buffer.byteLength > limit };
         }
 
+        const reader = body.getReader();
+        const chunks = [];
+        let size = 0;
+        let truncated = false;
+        try {
+            while (true) {
+                const step = await reader.read();
+                if (step.done) break;
+                const value = step.value;
+                if (!value || !value.length) continue;
+                if (size + value.length > limit) {
+                    chunks.push(value.slice(0, limit - size));
+                    size = limit;
+                    truncated = true;
+                    try { await reader.cancel(); } catch (_) {}
+                    break;
+                }
+                chunks.push(value);
+                size += value.length;
+            }
+        } finally {
+            try { reader.releaseLock(); } catch (_) {}
+        }
+
+        const bytes = new Uint8Array(size);
+        let offset = 0;
+        chunks.forEach(function (chunk) {
+            bytes.set(chunk, offset);
+            offset += chunk.length;
+        });
+        return { bytes: bytes, truncated: truncated };
+    }
+
+    async function readTextLimited(response, maxBytes) {
+        const result = await readBytesLimited(response, maxBytes || 1572864);
+        return { text: new TextDecoder('utf-8').decode(result.bytes), truncated: result.truncated };
+    }
+
+    function fileExt(name) {
+        const match = String(name || '').trim().toLowerCase().match(/\.([a-z0-9]{1,12})$/);
+        return match ? match[1] : '';
+    }
+
+    function inList(list, value) {
+        return value !== '' && list.indexOf(value) >= 0;
+    }
+
+    function previewType(item) {
+        const mime = String(item.mime_type || '').toLowerCase();
+        const ext = fileExt(item.name);
+
+        if (mime.indexOf('google-apps.') === 0) {
+            if (mime.indexOf('drawing') >= 0) return 'image';
+            if (mime.indexOf('document') >= 0 || mime.indexOf('spreadsheet') >= 0 || mime.indexOf('presentation') >= 0) {
+                return 'pdf';
+            }
+            return 'unsupported';
+        }
+
+        if (mime.indexOf('image/') === 0 || inList(IMAGE_EXT, ext)) return 'image';
+        if (mime.indexOf('video/') === 0 || inList(VIDEO_EXT, ext)) return 'video';
+        if (mime.indexOf('audio/') === 0 || inList(AUDIO_EXT, ext)) return 'audio';
+        if (mime.indexOf('pdf') >= 0 || ext === 'pdf') return 'pdf';
+        if (mime.indexOf('wordprocessingml') >= 0 || ext === 'docx') return 'docx';
+        if (mime.indexOf('spreadsheet') >= 0 || mime === 'application/vnd.ms-excel'
+            || mime.indexOf('opendocument.spreadsheet') >= 0 || inList(SHEET_EXT, ext)) {
+            return 'sheet';
+        }
+        if (mime.indexOf('presentationml') >= 0 || mime.indexOf('ms-powerpoint') >= 0 || ext === 'pptx') return 'pptx';
+        if (mime.indexOf('text/markdown') >= 0 || inList(MARKDOWN_EXT, ext)) return 'markdown';
+        if (mime === 'text/html' || mime === 'application/xhtml+xml' || inList(HTML_EXT, ext)) return 'html';
+        if (mime === 'application/rtf' || mime === 'text/rtf' || ext === 'rtf') return 'rtf';
+        if (mime.indexOf('zip') >= 0 || inList(ARCHIVE_EXT, ext)) return 'archive';
+        if (mime.indexOf('json') >= 0 || ext === 'json' || ext === 'jsonc' || ext === 'geojson' || ext === 'webmanifest') return 'json';
+        if (mime.indexOf('text/') === 0 || mime.indexOf('xml') >= 0 || mime.indexOf('javascript') >= 0
+            || mime.indexOf('ecmascript') >= 0 || mime === 'application/x-httpd-php'
+            || mime === 'application/x-sh' || mime === 'application/x-yaml' || inList(TEXT_EXT, ext)) {
+            return 'text';
+        }
+
+        return 'binary';
+    }
+
+    async function loadPreviewBlob(item) {
+        const response = await fetchPreview(item);
         const blob = await response.blob();
+        if (!blob.size) {
+            throw previewError('File kosong', 'Respons tidak berisi data.');
+        }
         if (state.preview !== item) {
             return null;
         }
@@ -954,6 +1110,542 @@
         releasePreviewUrl();
         state.previewUrl = URL.createObjectURL(blob);
         return state.previewUrl;
+    }
+
+    function previewFailure(item, title, message) {
+        const kind = mimeKind(item);
+        return '<div class="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">' +
+            '<span class="flex h-16 w-16 items-center justify-center rounded-2xl ' + kind.color + '">' + ico(kind.icon, 'h-8 w-8') + '</span>' +
+            '<p class="text-sm font-medium text-slate-700 dark:text-slate-200">' + escapeHtml(title) + '</p>' +
+            '<p class="max-w-md text-xs text-slate-500">' + escapeHtml(message || '') + '</p>' +
+            '<p class="text-xs text-slate-400">Gunakan tombol Download atau Buka di Drive di atas.</p>' +
+            '</div>';
+    }
+
+    function mediaHtml(media, url) {
+        if (media === 'image') {
+            return '<img src="' + escapeHtml(url) + '" alt="" class="mx-auto max-h-[70vh] rounded-xl">';
+        }
+        if (media === 'video') {
+            return '<video controls allow="autoplay" class="mx-auto max-h-[70vh] w-full rounded-xl" src="' + escapeHtml(url) + '"></video>';
+        }
+        if (media === 'audio') {
+            return '<div class="flex h-full flex-col items-center justify-center gap-4 p-8"><span class="flex h-16 w-16 items-center justify-center rounded-2xl ' + mimeKind(state.preview).color + '">' + ico('audio', 'h-8 w-8') + '</span><audio controls class="w-full max-w-md" src="' + escapeHtml(url) + '"></audio></div>';
+        }
+        return '<iframe src="' + escapeHtml(url) + '#view=FitH" title="Pratinjau" class="h-[70vh] w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700"></iframe>';
+    }
+
+    async function renderMediaPreview(item, type) {
+        els.previewBody.innerHTML = loadingHtml('Memuat pratinjau…');
+        const url = await loadPreviewBlob(item);
+        if (!url || state.preview !== item) return;
+
+        if (type === 'image') {
+            await new Promise(function (resolve, reject) {
+                const probe = new Image();
+                probe.onload = function () { resolve(); };
+                probe.onerror = function () {
+                    reject(previewError('Gambar tidak dapat ditampilkan.', 'Format gambar mungkin tidak didukung browser atau file rusak.'));
+                };
+                probe.src = url;
+            });
+            if (state.preview !== item) return;
+        }
+
+        els.previewBody.innerHTML = mediaHtml(type, url);
+        if (type === 'video' || type === 'audio') {
+            const node = els.previewBody.querySelector(type);
+            if (node) {
+                node.addEventListener('error', function () {
+                    if (state.preview !== item) return;
+                    els.previewBody.innerHTML = previewFailure(
+                        item,
+                        type === 'video' ? 'Video tidak dapat diputar.' : 'Audio tidak dapat diputar.',
+                        'Codec atau format media mungkin tidak didukung browser.'
+                    );
+                });
+            }
+        }
+    }
+
+    async function renderDocxPreview(item, container) {
+        await ensurePreviewAssets('docx');
+        if (!window.docx || typeof window.docx.renderAsync !== 'function') {
+            throw previewError('Pratinjau DOCX gagal dimuat.', 'Pustaka pratinjau DOCX belum termuat.');
+        }
+
+        const response = await fetchPreview(item);
+        const blob = await response.blob();
+        if (state.preview !== item) return;
+        if (!blob.size) {
+            throw previewError('Pratinjau DOCX gagal dimuat.', 'File kosong atau respons tidak berisi data.');
+        }
+
+        container.innerHTML = '';
+        try {
+            await window.docx.renderAsync(blob, container, null, {
+                inWrapper: true,
+                breakPages: true,
+                useBase64URL: true,
+                renderComments: true,
+            });
+        } catch (error) {
+            throw previewError('Pratinjau DOCX gagal dimuat.', error && error.message ? error.message : 'Dokumen tidak dapat dibaca.');
+        }
+    }
+
+    function sheetTableHtml(workbook, sheetName) {
+        const XLSX = window.XLSX;
+        const sheet = workbook.Sheets[sheetName];
+        if (!sheet || !sheet['!ref']) {
+            return '<p class="drive-preview-note">Sheet kosong.</p>';
+        }
+
+        let range;
+        try {
+            range = XLSX.utils.decode_range(sheet['!ref']);
+        } catch (_) {
+            return '<p class="drive-preview-note">Rentang sheet tidak valid.</p>';
+        }
+
+        const maxRows = 1000;
+        const maxCols = 100;
+        const endR = Math.min(range.e.r, range.s.r + maxRows - 1);
+        const endC = Math.min(range.e.c, range.s.c + maxCols - 1);
+        let rows;
+        try {
+            rows = XLSX.utils.sheet_to_json(sheet, {
+                header: 1,
+                raw: false,
+                defval: '',
+                blankrows: false,
+                range: { s: { r: range.s.r, c: range.s.c }, e: { r: endR, c: endC } },
+            });
+        } catch (_) {
+            rows = [];
+        }
+        if (!rows.length) {
+            return '<p class="drive-preview-note">Sheet kosong.</p>';
+        }
+
+        let colCount = 0;
+        rows.forEach(function (row) { colCount = Math.max(colCount, row.length); });
+        function cellText(value) {
+            let text;
+            if (value == null) {
+                text = '';
+            } else if (typeof value === 'object') {
+                try { text = JSON.stringify(value); } catch (_) { text = String(value); }
+            } else {
+                text = String(value);
+            }
+            if (text.length > 2000) text = text.slice(0, 2000) + '…';
+            return escapeHtml(text);
+        }
+        function rowHtml(row, tag) {
+            let html = '<tr>';
+            for (let index = 0; index < colCount; index++) {
+                html += '<' + tag + '>' + cellText(row[index]) + '</' + tag + '>';
+            }
+            return html + '</tr>';
+        }
+
+        let html = '';
+        if (range.e.r > endR || range.e.c > endC) {
+            html += '<p class="drive-preview-note">Menampilkan maksimal ' + maxRows + ' baris dan ' + maxCols + ' kolom pertama.</p>';
+        }
+        html += '<div class="drive-preview-scroll"><table class="drive-preview-table">';
+        if (rows.length > 1) {
+            html += '<thead>' + rowHtml(rows[0], 'th') + '</thead><tbody>';
+            for (let i = 1; i < rows.length; i++) html += rowHtml(rows[i], 'td');
+            html += '</tbody>';
+        } else {
+            html += '<tbody>' + rowHtml(rows[0], 'td') + '</tbody>';
+        }
+        return html + '</table></div>';
+    }
+
+    async function renderSheetPreview(item, container) {
+        await ensurePreviewAssets('sheet');
+        if (!window.XLSX || typeof window.XLSX.read !== 'function') {
+            throw previewError('Pratinjau spreadsheet gagal dimuat.', 'Pustaka pratinjau spreadsheet belum termuat.');
+        }
+
+        const response = await fetchPreview(item);
+        const buffer = await response.arrayBuffer();
+        if (state.preview !== item) return;
+        if (!buffer.byteLength) {
+            throw previewError('Pratinjau spreadsheet gagal dimuat.', 'File kosong atau respons tidak berisi data.');
+        }
+
+        let workbook;
+        try {
+            workbook = window.XLSX.read(new Uint8Array(buffer), { type: 'array', cellDates: true });
+        } catch (error) {
+            throw previewError('Pratinjau spreadsheet gagal dimuat.', error && error.message ? error.message : 'File spreadsheet tidak dapat dibaca.');
+        }
+        if (!workbook.SheetNames || !workbook.SheetNames.length) {
+            throw previewError('Pratinjau spreadsheet gagal dimuat.', 'Workbook tidak memiliki sheet.');
+        }
+
+        container.innerHTML = '<div class="drive-sheet-tabs" role="tablist"></div><div data-sheet-body></div>';
+        const tabs = container.querySelector('.drive-sheet-tabs');
+        const body = container.querySelector('[data-sheet-body]');
+        let current = 0;
+
+        function drawSheet() {
+            if (state.preview !== item) return;
+            Array.prototype.forEach.call(tabs.children, function (button, index) {
+                const active = index === current;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            body.innerHTML = sheetTableHtml(workbook, workbook.SheetNames[current]);
+        }
+
+        workbook.SheetNames.forEach(function (name, index) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'drive-sheet-tab';
+            button.setAttribute('role', 'tab');
+            button.textContent = name || ('Sheet ' + (index + 1));
+            button.addEventListener('click', function () {
+                current = index;
+                drawSheet();
+            });
+            tabs.appendChild(button);
+        });
+        drawSheet();
+    }
+
+    async function renderPptxPreview(item, container) {
+        await ensurePreviewAssets('pptx');
+        if (!window.pptxPreview || typeof window.pptxPreview.init !== 'function') {
+            throw previewError('Pratinjau presentasi gagal dimuat.', 'Pustaka pratinjau presentasi belum termuat.');
+        }
+
+        const response = await fetchPreview(item);
+        const buffer = await response.arrayBuffer();
+        if (state.preview !== item) return;
+        if (!buffer.byteLength) {
+            throw previewError('Pratinjau presentasi gagal dimuat.', 'File kosong atau respons tidak berisi data.');
+        }
+
+        const available = Math.floor((els.previewBody.clientWidth || 900) - 24);
+        const width = Math.max(280, Math.min(900, available));
+        container.innerHTML = '';
+        const viewer = window.pptxPreview.init(container, { width: width, mode: 'list' });
+        try {
+            await viewer.preview(buffer);
+        } catch (error) {
+            throw previewError('Pratinjau presentasi gagal dimuat.', error && error.message ? error.message : 'Presentasi tidak dapat dibaca.');
+        }
+        if (state.preview !== item) {
+            try { viewer.destroy(); } catch (_) {}
+            return;
+        }
+        const wrapper = container.querySelector('.pptx-preview-wrapper');
+        if (wrapper) {
+            wrapper.style.background = 'transparent';
+            wrapper.style.maxWidth = '100%';
+            wrapper.style.height = 'auto';
+        }
+    }
+
+    async function renderMarkdownPreview(item, container) {
+        await ensurePreviewAssets('markdown');
+        if (!window.marked || typeof window.marked.parse !== 'function'
+            || !window.DOMPurify || typeof window.DOMPurify.sanitize !== 'function') {
+            throw previewError('Pratinjau Markdown gagal dimuat.', 'Pustaka pratinjau Markdown belum termuat.');
+        }
+
+        const response = await fetchPreview(item);
+        const result = await readTextLimited(response, 2097152);
+        if (state.preview !== item) return;
+
+        let html;
+        try {
+            html = window.marked.parse(result.text, { gfm: true, breaks: false });
+            if (html && typeof html.then === 'function') html = await html;
+        } catch (error) {
+            throw previewError('Pratinjau Markdown gagal dimuat.', error && error.message ? error.message : 'Markdown tidak dapat diproses.');
+        }
+        if (state.preview !== item) return;
+
+        const clean = window.DOMPurify.sanitize(String(html || ''), { USE_PROFILES: { html: true } });
+        container.innerHTML = (result.truncated ? '<p class="drive-preview-note">Menampilkan 2 MB pertama.</p>' : '')
+            + '<div class="drive-preview-md">' + clean + '</div>';
+        container.querySelectorAll('a').forEach(function (link) {
+            link.setAttribute('target', '_blank');
+            link.setAttribute('rel', 'noopener noreferrer');
+        });
+    }
+
+    async function renderHtmlPreview(item, container) {
+        await ensurePreviewAssets('purify');
+        if (!window.DOMPurify || typeof window.DOMPurify.sanitize !== 'function') {
+            throw previewError('Pratinjau HTML gagal dimuat.', 'Pustaka pembersih HTML belum termuat.');
+        }
+
+        const response = await fetchPreview(item);
+        const result = await readTextLimited(response, 2097152);
+        if (state.preview !== item) return;
+        const clean = window.DOMPurify.sanitize(result.text, { WHOLE_DOCUMENT: true });
+
+        container.innerHTML = (result.truncated ? '<p class="drive-preview-note">Menampilkan 2 MB pertama.</p>' : '')
+            + '<iframe class="drive-preview-frame" sandbox="" title="Pratinjau HTML"></iframe>';
+        const frame = container.querySelector('iframe');
+        if (frame) frame.srcdoc = clean;
+    }
+
+    function rtfToText(bytes) {
+        const winDecoder = new TextDecoder('windows-1252');
+        const source = winDecoder.decode(bytes);
+        const destinations = {
+            fonttbl: 1, colortbl: 1, stylesheet: 1, info: 1, pict: 1, object: 1, header: 1, footer: 1,
+            headerl: 1, headerr: 1, headerf: 1, footerf: 1, footerl: 1, footerr: 1, listtable: 1,
+            listoverridetable: 1, revtbl: 1, rsidtbl: 1, generator: 1, parentdata: 1, themedata: 1,
+            colorschememapping: 1, latentstyles: 1, datastore: 1, xmlnstbl: 1, mmathPr: 1, pgdsctbl: 1,
+            filetbl: 1, bkmkstart: 1, bkmkend: 1, fldinst: 1, nonshppict: 1, shpinst: 1, sp: 1, sn: 1, sv: 1,
+            tc: 1, txbxContent: 1,
+        };
+        const specials = {
+            emdash: '—', endash: '–', bullet: '•', lquote: '‘', rquote: '’', ldblquote: '“', rdblquote: '”',
+            tab: '\t', par: '\n', line: '\n', page: '\n\n', sect: '\n',
+        };
+        let out = '';
+        let skip = false;
+        const stack = [];
+        let i = 0;
+
+        while (i < source.length) {
+            const ch = source[i];
+            if (ch === '{') {
+                stack.push(skip);
+                i++;
+                continue;
+            }
+            if (ch === '}') {
+                skip = stack.length ? stack.pop() : false;
+                i++;
+                continue;
+            }
+            if (ch === '\\') {
+                i++;
+                if (i >= source.length) break;
+                const next = source[i];
+                if (next === '\'') {
+                    const hex = source.slice(i + 1, i + 3);
+                    if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+                        if (!skip) out += winDecoder.decode(new Uint8Array([parseInt(hex, 16)]));
+                        i += 3;
+                        continue;
+                    }
+                    i++;
+                    continue;
+                }
+                if (next === '\\' || next === '{' || next === '}') {
+                    if (!skip) out += next;
+                    i++;
+                    continue;
+                }
+                if (next === '~') {
+                    if (!skip) out += '\u00a0';
+                    i++;
+                    continue;
+                }
+                if (next === '-' || next === '_') {
+                    i++;
+                    continue;
+                }
+                if (next === '*') {
+                    skip = true;
+                    i++;
+                    continue;
+                }
+                if (next === '\r' || next === '\n') {
+                    if (!skip) out += '\n';
+                    i++;
+                    if (next === '\r' && source[i] === '\n') i++;
+                    continue;
+                }
+                if (!/[a-zA-Z]/.test(next)) {
+                    if (!skip) out += next;
+                    i++;
+                    continue;
+                }
+                const start = i;
+                while (i < source.length && /[a-zA-Z]/.test(source[i])) i++;
+                const word = source.slice(start, i).toLowerCase();
+                let sign = '';
+                if (source[i] === '-') {
+                    sign = '-';
+                    i++;
+                }
+                let digits = '';
+                while (i < source.length && /[0-9]/.test(source[i])) {
+                    digits += source[i];
+                    i++;
+                }
+                if (source[i] === ' ') i++;
+                const param = digits !== '' ? parseInt(sign + digits, 10) : null;
+
+                if (destinations[word]) {
+                    skip = true;
+                    continue;
+                }
+                if (word === 'u' && param !== null) {
+                    if (!skip) {
+                        const code = param < 0 ? param + 65536 : param;
+                        out += String.fromCharCode(code);
+                    }
+                    if (i < source.length && source[i] !== '\\' && source[i] !== '{' && source[i] !== '}') i++;
+                    continue;
+                }
+                if (word === 'bin' && param !== null && param > 0) {
+                    i += param;
+                    continue;
+                }
+                if (!skip && specials[word]) out += specials[word];
+                continue;
+            }
+            if (ch !== '\r' && ch !== '\n' && !skip) out += ch;
+            i++;
+        }
+
+        return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    async function renderRtfPreview(item, container) {
+        const response = await fetchPreview(item);
+        const result = await readBytesLimited(response, 2097152);
+        if (state.preview !== item) return;
+        const text = rtfToText(result.bytes);
+        if (!text) {
+            throw previewError('Pratinjau RTF gagal dimuat.', 'Tidak ada teks yang bisa dibaca dari dokumen RTF.');
+        }
+        container.innerHTML = (result.truncated ? '<p class="drive-preview-note">Menampilkan 2 MB pertama.</p>' : '')
+            + '<pre class="drive-text-preview">' + escapeHtml(text) + '</pre>';
+    }
+
+    async function renderArchivePreview(item, container) {
+        await ensurePreviewAssets('jszip');
+        if (!window.JSZip || typeof window.JSZip.loadAsync !== 'function') {
+            throw previewError('Pratinjau arsip gagal dimuat.', 'Pustaka arsip belum termuat.');
+        }
+
+        const response = await fetchPreview(item);
+        const buffer = await response.arrayBuffer();
+        if (state.preview !== item) return;
+        if (!buffer.byteLength) {
+            throw previewError('Pratinjau arsip gagal dimuat.', 'File kosong atau respons tidak berisi data.');
+        }
+
+        let zip;
+        try {
+            zip = await window.JSZip.loadAsync(buffer);
+        } catch (error) {
+            throw previewError('Pratinjau arsip gagal dimuat.', error && error.message ? error.message : 'Arsip tidak dapat dibaca atau terenkripsi.');
+        }
+        if (state.preview !== item) return;
+
+        const entries = Object.keys(zip.files).map(function (key) { return zip.files[key]; });
+        entries.sort(function (a, b) {
+            if (a.dir !== b.dir) return a.dir ? -1 : 1;
+            return a.name.localeCompare(b.name);
+        });
+        if (!entries.length) {
+            container.innerHTML = '<p class="drive-preview-note">Arsip kosong.</p>';
+            return;
+        }
+
+        const maxEntries = 1000;
+        const visible = entries.slice(0, maxEntries);
+        let html = '<p class="drive-preview-note">' + entries.length + ' entri dalam arsip.</p>';
+        if (entries.length > maxEntries) {
+            html += '<p class="drive-preview-note">Menampilkan ' + maxEntries + ' entri pertama.</p>';
+        }
+        html += '<div class="drive-preview-scroll"><table class="drive-preview-table"><thead><tr><th>Nama</th><th>Ukuran</th><th>Tanggal</th></tr></thead><tbody>';
+        visible.forEach(function (entry) {
+            const size = entry.dir ? '-' : (entry._data && typeof entry._data.uncompressedSize === 'number' ? fmtSize(entry._data.uncompressedSize) : '');
+            const date = entry.date instanceof Date ? entry.date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+            html += '<tr><td>' + (entry.dir ? '📁 ' : '📄 ') + escapeHtml(entry.name) + '</td><td>' + escapeHtml(size || '') + '</td><td>' + escapeHtml(date || '') + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    }
+
+    async function renderTextPreview(item, container, prettyJson) {
+        const response = await fetchPreview(item);
+        const result = await readTextLimited(response, 1572864);
+        if (state.preview !== item) return;
+
+        let text = result.text;
+        if (prettyJson) {
+            try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (_) {}
+        }
+        const lines = text.split(/\r\n|\r|\n/).length;
+        container.innerHTML = '<p class="drive-preview-note">' + lines + ' baris'
+            + (result.truncated ? ' · menampilkan 1,5 MB pertama' : '') + '</p>'
+            + '<pre class="drive-text-preview">' + escapeHtml(text) + '</pre>';
+    }
+
+    async function renderBinaryPreview(item, container) {
+        const response = await fetchPreview(item);
+        const result = await readBytesLimited(response, 16384);
+        if (state.preview !== item) return;
+        if (!result.bytes.length) {
+            throw previewError('Pratinjau biner gagal dimuat.', 'File kosong atau respons tidak berisi data.');
+        }
+
+        const lines = [];
+        for (let offset = 0; offset < result.bytes.length; offset += 16) {
+            const slice = result.bytes.subarray(offset, offset + 16);
+            let hex = '';
+            let ascii = '';
+            for (let i = 0; i < slice.length; i++) {
+                const byte = slice[i];
+                hex += byte.toString(16).padStart(2, '0') + ' ';
+                ascii += byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : '.';
+            }
+            lines.push(offset.toString(16).padStart(8, '0') + '  ' + hex.padEnd(48, ' ') + '  ' + ascii);
+        }
+
+        container.innerHTML = '<p class="drive-preview-note">Pratinjau biner 16 KB pertama'
+            + (result.truncated ? ' (file lebih besar)' : '') + '.</p>'
+            + '<pre class="drive-text-preview">' + escapeHtml(lines.join('\n')) + '</pre>';
+    }
+
+    async function renderPreview(item) {
+        const type = previewType(item);
+        if (type === 'none') {
+            els.previewBody.innerHTML = previewFailure(item, 'Folder tidak memiliki pratinjau isi.', 'Buka folder untuk melihat isinya.');
+            return;
+        }
+        if (type === 'unsupported') {
+            throw previewError('Pratinjau tidak tersedia', 'Jenis file Google ini belum didukung untuk pratinjau lokal.');
+        }
+        if (type === 'image' || type === 'video' || type === 'audio' || type === 'pdf') {
+            await renderMediaPreview(item, type);
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'drive-preview-host drive-preview-' + type;
+        container.innerHTML = loadingHtml('Memuat pratinjau…');
+        els.previewBody.innerHTML = '';
+        els.previewBody.appendChild(container);
+
+        if (type === 'docx') { await renderDocxPreview(item, container); return; }
+        if (type === 'sheet') { await renderSheetPreview(item, container); return; }
+        if (type === 'pptx') { await renderPptxPreview(item, container); return; }
+        if (type === 'markdown') { await renderMarkdownPreview(item, container); return; }
+        if (type === 'html') { await renderHtmlPreview(item, container); return; }
+        if (type === 'rtf') { await renderRtfPreview(item, container); return; }
+        if (type === 'archive') { await renderArchivePreview(item, container); return; }
+        if (type === 'json') { await renderTextPreview(item, container, true); return; }
+        if (type === 'text') { await renderTextPreview(item, container, false); return; }
+        await renderBinaryPreview(item, container);
     }
 
     function openPreview(item) {
@@ -974,89 +1666,16 @@
         updatePreviewPublic(item);
 
         releasePreviewUrl();
+        els.previewBody.innerHTML = loadingHtml('Memuat pratinjau…');
 
-        const mime = item.mime_type || '';
-        const isImage = mime.indexOf('image/') === 0 || mime.indexOf('google-apps.drawing') >= 0;
-        const isVideo = mime.indexOf('video/') === 0;
-        const isAudio = mime.indexOf('audio/') === 0;
-        const isPdf = mime.indexOf('pdf') >= 0
-            || mime.indexOf('google-apps.document') >= 0
-            || mime.indexOf('google-apps.spreadsheet') >= 0
-            || mime.indexOf('google-apps.presentation') >= 0;
-        const isOffice = mime.indexOf('officedocument') >= 0
-            || mime.indexOf('ms-excel') >= 0
-            || mime.indexOf('ms-powerpoint') >= 0
-            || mime.indexOf('opendocument') >= 0
-            || mime === 'application/rtf'
-            || mime.indexOf('wordprocessingml') >= 0
-            || mime.indexOf('spreadsheetml') >= 0
-            || mime.indexOf('presentationml') >= 0;
-
-        function renderMedia(media, url) {
-            if (media === 'image') {
-                return '<img src="' + escapeHtml(url) + '" alt="" class="mx-auto max-h-[70vh] rounded-xl">';
-            }
-            if (media === 'video') {
-                return '<video controls allow="autoplay" class="mx-auto max-h-[70vh] w-full rounded-xl" src="' + escapeHtml(url) + '"></video>';
-            }
-            if (media === 'audio') {
-                return '<div class="flex h-full flex-col items-center justify-center gap-4 p-8"><span class="flex h-16 w-16 items-center justify-center rounded-2xl ' + mimeKind(item).color + '">' + ico('audio', 'h-8 w-8') + '</span><audio controls class="w-full max-w-md" src="' + escapeHtml(url) + '"></audio></div>';
-            }
-            return '<iframe src="' + escapeHtml(url) + '#view=FitH" title="Pratinjau" class="h-[70vh] w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700"></iframe>';
-        }
-
-        let body = '';
-
-        if (isImage || isVideo || isAudio || isPdf) {
-            const media = isImage ? 'image' : isVideo ? 'video' : isAudio ? 'audio' : 'pdf';
-            body = '<div class="flex h-full items-center justify-center p-6"><p class="text-sm text-slate-500">Memuat pratinjau…</p></div>';
-            els.previewBody.innerHTML = body;
-
-            loadPreviewBlob(item)
-                .then(function (url) {
-                    if (!url || state.preview !== item) return;
-                    els.previewBody.innerHTML = renderMedia(media, url);
-                })
-                .catch(function (error) {
-                    if (state.preview !== item) return;
-                    els.previewBody.innerHTML = '<div class="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">' +
-                        '<span class="flex h-16 w-16 items-center justify-center rounded-2xl ' + mimeKind(item).color + '">' + ico(mimeKind(item).icon, 'h-8 w-8') + '</span>' +
-                        '<p class="text-sm font-medium text-slate-700 dark:text-slate-200">Pratinjau gagal dimuat.</p>' +
-                        '<p class="text-xs text-slate-500">' + escapeHtml(error.message || '') + ' Gunakan tombol Download.</p>' +
-                        '</div>';
-                });
-
-            return;
-        }
-
-        if (mime.indexOf('text/') === 0 || mime === 'application/json' || mime === 'text/csv') {
-            body = '<p class="p-6 text-sm text-slate-500">Memuat teks…</p>';
-            fetch(downloadUrl(item, true), { credentials: 'same-origin' })
-                .then(function (response) { return response.ok ? response.text() : Promise.reject(new Error('Gagal memuat teks.')); })
-                .then(function (text) {
-                    if (state.preview !== item) return;
-                    els.previewBody.innerHTML = '<pre class="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-white p-4 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-200">' + escapeHtml(text.slice(0, 500000)) + '</pre>';
-                })
-                .catch(function () {
-                    if (state.preview !== item) return;
-                    els.previewBody.innerHTML = '<p class="p-6 text-sm text-slate-500">Pratinjau teks tidak tersedia.</p>';
-                });
-        } else if (isOffice) {
-            body = '<div class="flex h-full flex-col gap-2">' +
-                '<iframe src="' + escapeHtml(drivePreviewUrl(item)) + '" title="Pratinjau" allow="autoplay" class="h-[70vh] w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700"></iframe>' +
-                '<p class="px-1 text-[11px] text-slate-500">Pratinjau memakai Google Drive. Jika kosong, pastikan akun Google sudah login, atau pakai tombol Buka di Drive / Download.</p>' +
-                '</div>';
-        } else {
-            body = '<div class="flex h-full flex-col gap-2">' +
-                '<iframe src="' + escapeHtml(drivePreviewUrl(item)) + '" title="Pratinjau" allow="autoplay" class="h-[70vh] w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700"></iframe>' +
-                '<div class="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-500">' +
-                '<span>Tipe <span class="font-medium">' + escapeHtml(mime || 'tidak dikenal') + '</span> dipratinjau lewat Google Drive. Arsip/berkas biner mungkin tidak bisa ditampilkan.</span>' +
-                (item.web_view_link ? '<a href="' + escapeHtml(item.web_view_link) + '" target="_blank" rel="noopener" class="font-semibold text-[#1a73e8] dark:text-brand-300">Buka di Drive</a>' : '') +
-                '</div>' +
-                '</div>';
-        }
-
-        els.previewBody.innerHTML = body;
+        renderPreview(item).catch(function (error) {
+            if (state.preview !== item) return;
+            els.previewBody.innerHTML = previewFailure(
+                item,
+                error && error.previewTitle ? error.previewTitle : 'Pratinjau gagal dimuat.',
+                error && error.message ? error.message : ''
+            );
+        });
     }
 
     function closePreview() {

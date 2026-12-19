@@ -344,6 +344,260 @@
     }
 }
 
+@layer components {
+    .drive-preview-host {
+        min-height: 240px;
+    }
+    .drive-preview-note {
+        margin: 0 0 0.65rem;
+        border-radius: 0.75rem;
+        background: #f8fafc;
+        padding: 0.5rem 0.75rem;
+        font-size: 11px;
+        line-height: 1.5;
+        color: #64748b;
+    }
+    .dark .drive-preview-note {
+        background: #0f172a;
+        color: #94a3b8;
+    }
+    .drive-preview-scroll {
+        max-height: 70vh;
+        overflow: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+    .dark .drive-preview-scroll {
+        border-color: #1e293b;
+        background: #0f172a;
+    }
+    .drive-preview-table {
+        width: max-content;
+        min-width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        line-height: 1.45;
+        color: #334155;
+    }
+    .dark .drive-preview-table {
+        color: #e2e8f0;
+    }
+    .drive-preview-table th,
+    .drive-preview-table td {
+        max-width: 24rem;
+        border-right: 1px solid #e2e8f0;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.35rem 0.55rem;
+        text-align: left;
+        vertical-align: top;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .dark .drive-preview-table th,
+    .dark .drive-preview-table td {
+        border-color: #1e293b;
+    }
+    .drive-preview-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #f8fafc;
+        font-weight: 600;
+        color: #475569;
+    }
+    .dark .drive-preview-table thead th {
+        background: #1e293b;
+        color: #cbd5e1;
+    }
+    .drive-sheet-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.65rem;
+    }
+    .drive-sheet-tab {
+        border: 1px solid #dbe4f0;
+        border-radius: 9999px;
+        background: #fff;
+        padding: 0.35rem 0.7rem;
+        font-size: 11px;
+        font-weight: 600;
+        color: #475569;
+        transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .drive-sheet-tab:hover {
+        border-color: #aecbfa;
+        background: #e8f0fe;
+        color: #1a73e8;
+    }
+    .drive-sheet-tab.is-active {
+        border-color: #1a73e8;
+        background: #1a73e8;
+        color: #fff;
+    }
+    .dark .drive-sheet-tab {
+        border-color: #334155;
+        background: #0f172a;
+        color: #cbd5e1;
+    }
+    .dark .drive-sheet-tab:hover {
+        border-color: #475569;
+        background: #1e293b;
+        color: #fff;
+    }
+    .dark .drive-sheet-tab.is-active {
+        border-color: #1a73e8;
+        background: #1a73e8;
+        color: #fff;
+    }
+    .drive-preview-md {
+        overflow-x: auto;
+        overflow-wrap: anywhere;
+        border-radius: 0.75rem;
+        background: #fff;
+        padding: 1.25rem 1.5rem;
+        font-size: 14px;
+        line-height: 1.7;
+        color: #1e293b;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .dark .drive-preview-md {
+        background: #0f172a;
+        color: #e2e8f0;
+    }
+    .drive-preview-md h1,
+    .drive-preview-md h2,
+    .drive-preview-md h3,
+    .drive-preview-md h4 {
+        margin: 1.1em 0 0.55em;
+        font-weight: 700;
+        line-height: 1.3;
+        color: #0f172a;
+    }
+    .drive-preview-md h1:first-child,
+    .drive-preview-md h2:first-child,
+    .drive-preview-md h3:first-child,
+    .drive-preview-md p:first-child {
+        margin-top: 0;
+    }
+    .dark .drive-preview-md h1,
+    .dark .drive-preview-md h2,
+    .dark .drive-preview-md h3,
+    .dark .drive-preview-md h4 {
+        color: #f8fafc;
+    }
+    .drive-preview-md h1 { font-size: 1.6rem; }
+    .drive-preview-md h2 { font-size: 1.35rem; }
+    .drive-preview-md h3 { font-size: 1.15rem; }
+    .drive-preview-md p,
+    .drive-preview-md ul,
+    .drive-preview-md ol,
+    .drive-preview-md blockquote,
+    .drive-preview-md pre,
+    .drive-preview-md table {
+        margin: 0 0 0.85rem;
+    }
+    .drive-preview-md ul { list-style: disc; padding-left: 1.4rem; }
+    .drive-preview-md ol { list-style: decimal; padding-left: 1.4rem; }
+    .drive-preview-md a { color: #1a73e8; text-decoration: underline; }
+    .drive-preview-md img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+    .drive-preview-md blockquote {
+        border-left: 3px solid #cbd5e1;
+        padding-left: 0.85rem;
+        color: #64748b;
+    }
+    .drive-preview-md code {
+        border-radius: 0.3rem;
+        background: #f1f5f9;
+        padding: 0.1rem 0.3rem;
+        font-size: 0.85em;
+    }
+    .dark .drive-preview-md code { background: #1e293b; }
+    .drive-preview-md pre {
+        overflow-x: auto;
+        border-radius: 0.6rem;
+        background: #f8fafc;
+        padding: 0.85rem;
+        font-size: 12px;
+        line-height: 1.55;
+    }
+    .dark .drive-preview-md pre { background: #020617; }
+    .drive-preview-md pre code { background: transparent; padding: 0; }
+    .drive-preview-md table {
+        width: max-content;
+        min-width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+    .drive-preview-md th,
+    .drive-preview-md td {
+        border: 1px solid #e2e8f0;
+        padding: 0.35rem 0.55rem;
+        text-align: left;
+    }
+    .dark .drive-preview-md th,
+    .dark .drive-preview-md td { border-color: #334155; }
+    .drive-preview-frame {
+        width: 100%;
+        height: 70vh;
+        min-height: 360px;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        background: #fff;
+    }
+    .dark .drive-preview-frame { border-color: #1e293b; }
+    .drive-text-preview {
+        margin: 0;
+        max-height: 70vh;
+        overflow: auto;
+        border-radius: 0.75rem;
+        background: #fff;
+        padding: 1rem;
+        font-size: 12px;
+        line-height: 1.55;
+        color: #334155;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        tab-size: 4;
+    }
+    .dark .drive-text-preview {
+        background: #0f172a;
+        color: #e2e8f0;
+    }
+    .drive-preview-docx { width: 100%; }
+    .drive-preview-docx .docx-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+    .drive-preview-docx .docx-wrapper > section.docx {
+        margin: 0 auto !important;
+        border-radius: 4px;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 8px 24px rgba(15, 23, 42, 0.10);
+        color: #000;
+    }
+    .drive-preview-pptx {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .drive-preview-pptx .pptx-preview-wrapper {
+        max-width: 100%;
+        margin: 0 auto !important;
+    }
+    .drive-preview-pptx .pptx-preview-slide-wrapper {
+        margin-bottom: 14px !important;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), 0 8px 24px rgba(15, 23, 42, 0.10);
+    }
+}
+
 @media (hover: none) {
     .drive-check {
         opacity: 1;

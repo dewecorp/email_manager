@@ -190,9 +190,8 @@ final class DriveController extends Controller
             $headers['Content-Disposition'] = 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($filename);
         }
 
-        if ($download['size'] !== null && $download['size'] > 0) {
-            $headers['Content-Length'] = (string) $download['size'];
-        }
+        // Jangan biarkan output compression merusak/memotong stream biner.
+        @ini_set('zlib.output_compression', '0');
 
         return Response::stream($download['stream'], 200, $headers);
     }

@@ -55,6 +55,20 @@ final class DrivePageController extends Controller
                 'from' => $request->query('from') === 'shared' ? 'shared' : '',
             ],
             'hasDriveAccount' => count(array_filter($accounts, static fn (array $a): bool => ($a['drive_ready'] ?? false) && $a['is_active'])) > 0,
+            'previewAssets' => [
+                'docx' => [
+                    asset('assets/vendor/docx-preview/jszip.min.js'),
+                    asset('assets/vendor/docx-preview/docx-preview.min.js'),
+                ],
+                'jszip' => [asset('assets/vendor/docx-preview/jszip.min.js')],
+                'sheet' => [asset('assets/vendor/xlsx/xlsx.full.min.js')],
+                'pptx' => [asset('assets/vendor/pptx-preview/pptx-preview.umd.js')],
+                'markdown' => [
+                    asset('assets/vendor/marked/marked.umd.js'),
+                    asset('assets/vendor/dompurify/purify.min.js'),
+                ],
+                'purify' => [asset('assets/vendor/dompurify/purify.min.js')],
+            ],
             'pageScripts' => ['assets/js/drive.js'],
         ]);
     }

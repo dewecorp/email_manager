@@ -3,11 +3,13 @@
 /** @var array $counts */
 /** @var array $initialFilters */
 /** @var bool $hasDriveAccount */
+/** @var array<string, array<int, string>> $previewAssets */
 
 $config = e(json_encode([
     'accounts' => $accounts,
     'counts' => $counts,
     'filters' => $initialFilters,
+    'previewAssets' => $previewAssets ?? [],
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
 $needsReconnect = array_values(array_filter($accounts, static fn (array $a): bool => empty($a['drive_ready'])));

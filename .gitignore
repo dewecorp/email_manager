@@ -14,7 +14,6 @@
 !/storage/sessions/.gitkeep
 /storage/config/*
 !/storage/config/.gitkeep
-/public/assets/vendor/
 /public/uploads/*
 !/public/uploads/.gitkeep
 *.log

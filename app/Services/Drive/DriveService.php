@@ -545,6 +545,9 @@ final class DriveService
                 'size' => null,
                 'is_export' => true,
                 'stream' => static function () use ($body): void {
+                    while (ob_get_level() > 0) {
+                        @ob_end_clean();
+                    }
                     while (!$body->eof()) {
                         echo $body->read(262144);
                         flush();
@@ -584,12 +587,20 @@ final class DriveService
 
         $body = $this->responseBody($response);
 
+        $responseMime = trim(explode(';', $response->getHeaderLine('Content-Type'))[0]);
+        if ($responseMime !== '' && $responseMime !== 'application/octet-stream') {
+            $mime = $responseMime;
+        }
+
         return [
             'filename' => $name,
             'mime_type' => $mime,
             'size' => $meta['size'] !== null ? (int) $meta['size'] : null,
             'is_export' => false,
             'stream' => static function () use ($body): void {
+                while (ob_get_level() > 0) {
+                    @ob_end_clean();
+                }
                 while (!$body->eof()) {
                     echo $body->read(262144);
                     flush();
