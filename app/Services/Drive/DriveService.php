@@ -7,8 +7,13 @@ namespace App\Services\Drive;
 use App\Core\Database;
 use App\Security\AuditLogger;
 use App\Services\AccountService;
-use GuzzleHttp\Client as HttpClient;
+use App\Services\OAuth\OAuthException;
 use PDO;
+use GuzzleHttp\Client as HttpClient;
+use GuzzleHttp\Psr7\Utils;
+use App\Core\Logger;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use Throwable;
 use Google\Service\Drive;
 use Google\Service\Drive\DriveFile;
@@ -476,6 +481,24 @@ final class DriveService
         $this->assertFileId($fileId);
         $this->account($userId, $accountId);
 
+        try {
+            return $this->downloadInternal($userId, $accountId, $fileId, $inline);
+        } catch (DriveException|OAuthException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Logger::error('Drive download exception', [
+                'account_id' => $accountId,
+                'file_id' => substr($fileId, 0, 80),
+                'error' => $e->getMessage(),
+                'type' => get_class($e),
+            ]);
+            throw new DriveException('Gagal mengambil isi file dari Google Drive. Coba hubungkan ulang akun lalu ulangi.', 502);
+        }
+    }
+
+    /** @return array{filename: string, mime_type: string, size: ?int, is_export: bool, stream: callable} */
+    private function downloadInternal(int $userId, int $accountId, string $fileId, bool $inline): array
+    {
         $cached = $this->cache->find($accountId, $fileId);
         $meta = $cached;
         $drive = $this->factory->forAccount($userId, $accountId);
@@ -903,10 +926,23 @@ final class DriveService
         return $name === '' ? 'drive-export.' . $extension : $name . '.' . $extension;
     }
 
-    private function responseBody(mixed $response): \Psr\Http\Message\StreamInterface
+    private function responseBody(mixed $response): StreamInterface
     {
-        if ($response instanceof \Psr\Http\Message\ResponseInterface) {
+        if ($response instanceof ResponseInterface) {
             return $response->getBody();
+        }
+
+        // Google API client returns raw string for files.export(..., alt=media).
+        if (is_string($response)) {
+            return Utils::streamFor($response);
+        }
+
+        if (is_resource($response)) {
+            return Utils::streamFor($response);
+        }
+
+        if ($response instanceof StreamInterface) {
+            return $response;
         }
 
         throw new DriveException('Respons unduhan Drive tidak valid.');

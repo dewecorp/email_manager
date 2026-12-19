@@ -147,6 +147,37 @@
         return inline ? url + '/preview' : url + '/download';
     }
 
+    async function downloadFile(item) {
+        try {
+            const response = await fetch(downloadUrl(item, false), { credentials: 'same-origin' });
+            if (!response.ok) {
+                let message = 'Gagal mengunduh file Drive.';
+                try {
+                    const payload = await response.json();
+                    message = payload?.error?.message || message;
+                } catch (_) {}
+                throw new Error(message);
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = item.name || 'drive-file';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Unduhan gagal',
+                text: error.message || 'Gagal mengunduh file Drive.',
+                confirmButtonText: 'Tutup',
+            });
+        }
+    }
+
     function drivePreviewUrl(item) {
         return 'https://drive.google.com/file/d/' + encodeURIComponent(item.file_id) + '/preview';
     }
@@ -541,7 +572,7 @@
             button.addEventListener('click', function (event) {
                 event.stopPropagation();
                 const item = findItemByKey(button.dataset.download);
-                if (item) window.location.href = downloadUrl(item, false);
+                if (item) downloadFile(item);
             });
         });
 
@@ -935,7 +966,11 @@
         els.previewMeta.textContent = (item.account_nickname || item.account_email) + ' · ' + fmtSize(item.size) + ' · ' + fmtDate(item.modified_time);
         els.previewOpen.href = item.web_view_link || '#';
         els.previewOpen.classList.toggle('hidden', !item.web_view_link);
-        els.previewDownload.href = downloadUrl(item, false);
+        els.previewDownload.href = '#';
+        els.previewDownload.onclick = function (event) {
+            event.preventDefault();
+            downloadFile(item);
+        };
         updatePreviewPublic(item);
 
         releasePreviewUrl();
