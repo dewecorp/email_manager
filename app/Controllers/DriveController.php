@@ -190,6 +190,12 @@ final class DriveController extends Controller
             $headers['Content-Disposition'] = 'attachment; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($filename);
         }
 
+        // Google export tidak memakai Content-Length karena ukuran hasil ekspor
+        // bisa berbeda dari metadata file sumber.
+        if (!$download['is_export'] && $download['size'] !== null && (int) $download['size'] > 0) {
+            $headers['Content-Length'] = (string) (int) $download['size'];
+        }
+
         // Jangan biarkan output compression merusak/memotong stream biner.
         @ini_set('zlib.output_compression', '0');
 

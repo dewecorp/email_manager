@@ -545,12 +545,10 @@ final class DriveService
                 'size' => null,
                 'is_export' => true,
                 'stream' => static function () use ($body): void {
-                    while (ob_get_level() > 0) {
-                        @ob_end_clean();
-                    }
+                    self::clearOutputBuffers();
                     while (!$body->eof()) {
                         echo $body->read(262144);
-                        flush();
+                        self::flushOutput();
                     }
                 },
             ];
@@ -598,12 +596,10 @@ final class DriveService
             'size' => $meta['size'] !== null ? (int) $meta['size'] : null,
             'is_export' => false,
             'stream' => static function () use ($body): void {
-                while (ob_get_level() > 0) {
-                    @ob_end_clean();
-                }
+                self::clearOutputBuffers();
                 while (!$body->eof()) {
                     echo $body->read(262144);
-                    flush();
+                    self::flushOutput();
                 }
             },
         ];
@@ -935,6 +931,25 @@ final class DriveService
         }
 
         return $name === '' ? 'drive-export.' . $extension : $name . '.' . $extension;
+    }
+
+    private static function clearOutputBuffers(): void
+    {
+        $guard = 0;
+        while (ob_get_level() > 0 && $guard < 32) {
+            if (!@ob_end_clean()) {
+                break;
+            }
+            $guard++;
+        }
+    }
+
+    private static function flushOutput(): void
+    {
+        if (ob_get_level() > 0) {
+            @ob_flush();
+        }
+        flush();
     }
 
     private function responseBody(mixed $response): StreamInterface
