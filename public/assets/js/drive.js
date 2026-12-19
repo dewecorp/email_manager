@@ -24,6 +24,9 @@
         selected: new Set(),
         preview: null,
         previewUrl: null,
+        previewController: null,
+        previewTimer: null,
+        previewTimedOut: false,
         contextItem: null,
         origin: 'root',
     };
@@ -148,7 +151,18 @@
     }
 
     async function fetchPreview(item) {
-        const response = await fetch(downloadUrl(item, true), { credentials: 'same-origin' });
+        const controller = state.previewController;
+        let response;
+        try {
+            response = await fetch(downloadUrl(item, true), {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: controller ? controller.signal : undefined,
+            });
+        } catch (error) {
+            if (error && error.name === 'AbortError') throw error;
+            throw new Error('Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.');
+        }
         if (!response.ok) {
             let message = 'Gagal memuat pratinjau (HTTP ' + response.status + ').';
             try {
@@ -985,13 +999,25 @@
         }
         vendorPromises[src] = new Promise(function (resolve, reject) {
             const script = document.createElement('script');
+            let settled = false;
+            const finish = function (fn, value) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                fn(value);
+            };
+            const timer = setTimeout(function () {
+                delete vendorPromises[src];
+                script.remove();
+                finish(reject, new Error('Waktu memuat komponen pratinjau habis.'));
+            }, 30000);
             script.src = src;
             script.async = false;
-            script.onload = function () { resolve(); };
+            script.onload = function () { finish(resolve); };
             script.onerror = function () {
                 delete vendorPromises[src];
                 script.remove();
-                reject(new Error('Gagal memuat komponen pratinjau.'));
+                finish(reject, new Error('Gagal memuat komponen pratinjau.'));
             };
             document.head.appendChild(script);
         });
@@ -1065,7 +1091,8 @@
         const mime = String(item.mime_type || '').toLowerCase();
         const ext = fileExt(item.name);
 
-        if (mime.indexOf('google-apps.') === 0) {
+        if (mime === 'application/vnd.google-apps.folder' || mime === 'google-apps.folder') return 'none';
+        if (mime.indexOf('application/vnd.google-apps.') === 0 || mime.indexOf('google-apps.') === 0) {
             if (mime.indexOf('drawing') >= 0) return 'image';
             if (mime.indexOf('document') >= 0 || mime.indexOf('spreadsheet') >= 0 || mime.indexOf('presentation') >= 0) {
                 return 'pdf';
@@ -1648,7 +1675,21 @@
         await renderBinaryPreview(item, container);
     }
 
+    function cancelPreviewRequest() {
+        if (state.previewTimer) {
+            clearTimeout(state.previewTimer);
+            state.previewTimer = null;
+        }
+        if (state.previewController) {
+            const controller = state.previewController;
+            state.previewController = null;
+            controller.abort();
+        }
+        state.previewTimedOut = false;
+    }
+
     function openPreview(item) {
+        cancelPreviewRequest();
         state.preview = item;
         if (!els.preview) return;
 
@@ -1668,8 +1709,37 @@
         releasePreviewUrl();
         els.previewBody.innerHTML = loadingHtml('Memuat pratinjau…');
 
-        renderPreview(item).catch(function (error) {
+        const controller = new AbortController();
+        state.previewController = controller;
+        state.previewTimedOut = false;
+        const timer = setTimeout(function () {
+            if (state.preview !== item || state.previewController !== controller) return;
+            state.previewTimedOut = true;
+            controller.abort();
+        }, 120000);
+        state.previewTimer = timer;
+
+        const clearCurrent = function () {
+            if (state.previewController !== controller) return;
+            clearTimeout(timer);
+            state.previewTimer = null;
+            state.previewController = null;
+        };
+
+        renderPreview(item).then(function () {
+            clearCurrent();
+        }).catch(function (error) {
             if (state.preview !== item) return;
+            const timedOut = state.previewTimedOut && state.previewController === controller;
+            clearCurrent();
+            if (error && error.name === 'AbortError') {
+                els.previewBody.innerHTML = previewFailure(
+                    item,
+                    timedOut ? 'Pratinjau terlalu lama dimuat.' : 'Pratinjau dibatalkan.',
+                    timedOut ? 'Waktu memuat pratinjau habis. Coba lagi atau gunakan tombol Download.' : ''
+                );
+                return;
+            }
             els.previewBody.innerHTML = previewFailure(
                 item,
                 error && error.previewTitle ? error.previewTitle : 'Pratinjau gagal dimuat.',
@@ -1679,6 +1749,7 @@
     }
 
     function closePreview() {
+        cancelPreviewRequest();
         state.preview = null;
         releasePreviewUrl();
         els.preview?.classList.add('hidden');

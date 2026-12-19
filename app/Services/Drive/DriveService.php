@@ -561,48 +561,69 @@ final class DriveService
             throw new DriveException('Access token Drive tidak tersedia. Hubungkan ulang akun.', 401, true);
         }
 
-        $http = new HttpClient(['timeout' => 600, 'http_errors' => false]);
-        $response = $http->get(
-            'https://www.googleapis.com/drive/v3/files/' . rawurlencode($fileId),
-            [
-                'stream' => true,
-                'query' => ['alt' => 'media', 'supportsAllDrives' => 'true'],
-                'headers' => ['Authorization' => 'Bearer ' . $token],
-            ]
-        );
-
-        $status = $response->getStatusCode();
-        if ($status >= 400) {
-            $message = 'Google Drive menolak unduhan (HTTP ' . $status . ').';
-            if ($status === 401) {
-                throw new DriveException('Token Google tidak valid. Hubungkan ulang akun.', 401, true);
-            }
-            if ($status === 403) {
-                throw new DriveException('Akun belum memberi izin Drive penuh. Klik Reconnect pada akun.', 403, true);
-            }
-            throw new DriveException($message, 502);
+        $tmp = tempnam(sys_get_temp_dir(), 'emdrive_');
+        if ($tmp === false) {
+            throw new DriveException('Tidak dapat menyiapkan penyimpanan sementara.', 500);
         }
 
-        $body = $this->responseBody($response);
+        try {
+            $http = new HttpClient(['timeout' => 600, 'http_errors' => false]);
+            $response = $http->get(
+                'https://www.googleapis.com/drive/v3/files/' . rawurlencode($fileId),
+                [
+                    'sink' => $tmp,
+                    'query' => ['alt' => 'media', 'supportsAllDrives' => 'true'],
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $token,
+                        'Accept-Encoding' => 'identity',
+                    ],
+                ]
+            );
 
-        $responseMime = trim(explode(';', $response->getHeaderLine('Content-Type'))[0]);
-        if ($responseMime !== '' && $responseMime !== 'application/octet-stream') {
-            $mime = $responseMime;
-        }
-
-        return [
-            'filename' => $name,
-            'mime_type' => $mime,
-            'size' => $meta['size'] !== null ? (int) $meta['size'] : null,
-            'is_export' => false,
-            'stream' => static function () use ($body): void {
-                self::clearOutputBuffers();
-                while (!$body->eof()) {
-                    echo $body->read(262144);
-                    self::flushOutput();
+            $status = $response->getStatusCode();
+            if ($status >= 400) {
+                if ($status === 401) {
+                    throw new DriveException('Token Google tidak valid. Hubungkan ulang akun.', 401, true);
                 }
-            },
-        ];
+                if ($status === 403) {
+                    throw new DriveException('Akun belum memberi izin Drive penuh. Klik Reconnect pada akun.', 403, true);
+                }
+                throw new DriveException('Google Drive menolak unduhan (HTTP ' . $status . ').', 502);
+            }
+
+            $responseMime = trim(explode(';', $response->getHeaderLine('Content-Type'))[0]);
+            if ($responseMime !== '' && $responseMime !== 'application/octet-stream') {
+                $mime = $responseMime;
+            }
+
+            $actualSize = @filesize($tmp);
+
+            return [
+                'filename' => $name,
+                'mime_type' => $mime,
+                'size' => $actualSize !== false && $actualSize > 0 ? (int) $actualSize : null,
+                'is_export' => false,
+                'stream' => static function () use ($tmp): void {
+                    self::clearOutputBuffers();
+                    $handle = @fopen($tmp, 'rb');
+                    if ($handle !== false) {
+                        while (!feof($handle)) {
+                            $chunk = fread($handle, 131072);
+                            if ($chunk === false || $chunk === '') {
+                                break;
+                            }
+                            echo $chunk;
+                            self::flushOutput();
+                        }
+                        fclose($handle);
+                    }
+                    @unlink($tmp);
+                },
+            ];
+        } catch (Throwable $e) {
+            @unlink($tmp);
+            throw $e;
+        }
     }
 
     /**
